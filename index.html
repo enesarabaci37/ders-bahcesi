@@ -1479,6 +1479,7 @@ const STORIES=[
   {title:'Dedemin Masalları',text:'Kış akşamları dedem bize masal anlatır. Sobanın yanında toplanırız. Dedem masala hep "Bir varmış, bir yokmuş" diye başlar. Masallarda devler, periler ve akıllı çocuklar vardır. Masallar dedemin dedesinden kalmıştır. Ben de büyüyünce bu masalları torunlarıma anlatacağım.',
    qs:[{q:'Dede masalları ne zaman anlatıyor?',a:'Kış akşamları',w:['Yaz sabahları','Okul yolunda']},{q:'Dede masala nasıl başlıyor?',a:'"Bir varmış, bir yokmuş"',w:['"Merhaba çocuklar"','"Haydi uyuyun"']},{q:'Çocuk büyüyünce ne yapacak?',a:'Masalları torunlarına anlatacak',w:['Masalları unutacak','Sobayı satacak']}]},
 ];
+ACTS.push({id:'kitap',s:'tur',kind:'game',name:'Masal Kitaplığı',icon:'🐛',desc:'Türkçe macerası: kitapların içine gir, oyna, öğren',href:'turkce/',max:8,isNew:true});
 A({id:'t_read',s:'tur',name:'Oku ve Anla',icon:'📚',desc:'Kısa hikâyeler ve sorular',max:5,
   intro:()=>({html:'<p>Önce hikâyeyi dikkatle oku. İstersen 🔊 düğmesine dokunup dinle. Sonra soruları cevapla. Cevabı bulamazsan hikâyeye tekrar bakabilirsin!</p>',say:'Önce hikâyeyi dikkatle oku. İstersen hoparlör düğmesine dokunup dinle. Sonra soruları cevapla.'}),
   round(L){
