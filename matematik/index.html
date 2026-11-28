@@ -248,6 +248,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </div>
 <canvas id="fx"></canvas>
 
+<script src="../ses/ses.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -305,14 +306,15 @@ const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
 let TRV=null;
 function pickVoice(){if(!TTS)return;try{const vs=speechSynthesis.getVoices()||[],c=vs.filter(v=>/^tr(-|_|$)/i.test(v.lang||''));TRV=c.find(v=>/enhanced|premium|geliştirilmiş/i.test(v.name))||c.find(v=>v.localService)||c[0]||null}catch(e){}}
 if(TTS){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
-const clean=t=>String(t).replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/×/g,' kere ').replace(/÷/g,' bölü ').replace(/ [−-] /g,' eksi ').replace(/ \+ /g,' artı ').replace(/ = /g,' eşittir ').replace(/□|\?/g,' kaç ')
+const clean=t=>String(t).replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/×/g,' kere ').replace(/÷/g,' bölü ').replace(/ − /g,' eksi ').replace(/(\d) - (?=\d)/g,'$1 eksi ').replace(/ - /g,', ').replace(/ \+ /g,' artı ').replace(/ = /g,' eşittir ').replace(/□|\?/g,' kaç ')
   .replace(/₺/g,' lira ').replace(/≈/g,' yaklaşık ').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
+function ttsOne(s,done){if(!TTS){if(done)done();return}try{const u=new SpeechSynthesisUtterance(s.t);u.lang='tr-TR';if(TRV)u.voice=TRV;u.rate=.95;u.pitch=1.05;if(done)u.onend=u.onerror=()=>done();speechSynthesis.speak(u)}catch(e){if(done)done()}}
 function say(t){
-  if(!TTS||S.muted)return;
-  try{speechSynthesis.cancel();const x=clean(t);if(!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='tr-TR';if(TRV)u.voice=TRV;u.rate=.95;u.pitch=1.05;speechSynthesis.speak(u)}catch(e){}
-  const o=$('.bar .owl');if(o){o.classList.remove('talk');void o.offsetWidth;o.classList.add('talk')}
+  const w=$('.bar .owl');if(w){w.classList.remove('talk');void w.offsetWidth;w.classList.add('talk')}
+  if(S.muted)return;const x=clean(t);if(!x)return;
+  if(window.SES)SES.speak([{t:x,l:'tr'}],{fallback:ttsOne});else if(TTS){try{speechSynthesis.cancel();ttsOne({t:x})}catch(e){}}
 }
-const hush=()=>{try{if(TTS)speechSynthesis.cancel()}catch(e){}};
+const hush=()=>{try{if(window.SES)SES.stop();else if(TTS)speechSynthesis.cancel()}catch(e){}};
 document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}},{capture:true});
 
 /* ================= çizim yardımcıları ================= */

@@ -220,6 +220,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </div>
 <canvas id="fx"></canvas>
 
+<script src="../ses/ses.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -268,13 +269,14 @@ function pickVoices(){if(!TTS)return;try{const vs=speechSynthesis.getVoices()||[
 if(TTS){pickVoices();try{speechSynthesis.addEventListener('voiceschanged',pickVoices)}catch(e){}}
 const clean=t=>String(t).replace(/<[^>]+>/g,' ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
 /* say([['Hello','en'],['Merhaba','tr']]) ya da say('Hello') */
+function ttsOne(s,done){if(!TTS){if(done)done();return}try{const u=new SpeechSynthesisUtterance(s.t);u.lang=s.l==='tr'?'tr-TR':'en-US';const v=V[s.l==='tr'?'tr':'en'];if(v)u.voice=v;u.rate=s.l==='tr'?.95:.82;u.pitch=1.08;if(done)u.onend=u.onerror=()=>done();speechSynthesis.speak(u)}catch(e){if(done)done()}}
 function say(segs){
-  if(!TTS||S.muted)return;if(typeof segs==='string')segs=[[segs,'en']];
-  try{speechSynthesis.cancel();segs.forEach(([t,l])=>{const x=clean(t);if(!x)return;const u=new SpeechSynthesisUtterance(x);
-    u.lang=l==='tr'?'tr-TR':'en-US';const v=V[l==='tr'?'tr':'en'];if(v)u.voice=v;u.rate=l==='tr'?.95:.82;u.pitch=1.08;speechSynthesis.speak(u)})}catch(e){}
+  if(S.muted)return;if(typeof segs==='string')segs=[[segs,'en']];
+  const list=segs.map(([t,l])=>({t:clean(t),l:l==='tr'?'tr':'en'})).filter(s=>s.t);
+  if(window.SES)SES.speak(list,{fallback:ttsOne});else if(TTS){try{speechSynthesis.cancel();list.forEach(s=>ttsOne(s))}catch(e){}}
   const p=$('.bar .pip');if(p){p.classList.remove('talk');void p.offsetWidth;p.classList.add('talk')}
 }
-const hush=()=>{try{if(TTS)speechSynthesis.cancel()}catch(e){}};
+const hush=()=>{try{if(window.SES)SES.stop();else if(TTS)speechSynthesis.cancel()}catch(e){}};
 document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}},{capture:true});
 
 /* ================= içerik ================= */

@@ -193,6 +193,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 <div id="err" hidden>Bu cihazda 3B oyun açılamadı. Lütfen tarayıcıyı güncelleyip tekrar dene.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../ses/ses.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -263,7 +264,8 @@ const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
 function pickVoice(){if(!TTS)return;try{const vs=speechSynthesis.getVoices()||[],c=vs.filter(v=>/^tr(-|_|$)/i.test(v.lang||''));TRV=c.find(v=>/enhanced|premium|geliştirilmiş/i.test(v.name))||c.find(v=>v.localService)||c[0]||null}catch(e){}}
 if(TTS){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
 const clean=t=>String(t).replace(/<[^>]+>/g,' ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/×/g,' çarpı ').replace(/=/g,' eşittir ').replace(/\s+/g,' ').trim();
-function speak(t){if(!TTS||MUTED)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean(t));u.lang='tr-TR';if(TRV)u.voice=TRV;u.rate=.95;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+function ttsOne(s,done){if(!TTS){if(done)done();return}try{const u=new SpeechSynthesisUtterance(s.t);u.lang='tr-TR';if(TRV)u.voice=TRV;u.rate=.95;u.pitch=1.1;if(done)u.onend=u.onerror=()=>done();speechSynthesis.speak(u)}catch(e){if(done)done()}}
+function speak(t){if(MUTED)return;const x=clean(t);if(!x)return;if(window.SES){SES.speak([{t:x,l:'tr'}],{fallback:ttsOne});return}if(!TTS)return;try{speechSynthesis.cancel();ttsOne({t:x})}catch(e){}}
 
 /* ================= bloklar ve dokular ================= */
 const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAVES:7,PLANKS:8,BRICK:9,GLASS:10,FARM:11,COBBLE:12,ROOF:13,HAY:14,PLASTER:15,SNOW:16,FENCE:17,LANTERN:18,WRED:19,WBLUE:20,WYEL:21};
@@ -1130,7 +1132,7 @@ function openMenu(){ac();sfx.tap();
     <button class="btn" id="mAv">🎨 Karakterimi değiştir</button><button class="btn" id="mSnd">${MUTED?'🔊 Sesi aç':'🔇 Sesi kapat'}</button>
     <button class="btn" id="mHelp">❓ Nasıl oynanır?</button><button class="btn green" id="mHome">‹ Ders Bahçesi’ne dön</button></div>`);
   c.querySelector('[data-x]').onclick=closeOv;$('#mAv').onclick=()=>{closeOv();openPick(false)};
-  $('#mSnd').onclick=()=>{MUTED=!MUTED;mainSave(m=>{m.muted=MUTED});if(MUTED)try{speechSynthesis.cancel()}catch(e){}ac();sfx.tap();closeOv()};
+  $('#mSnd').onclick=()=>{MUTED=!MUTED;mainSave(m=>{m.muted=MUTED});if(MUTED)try{(window.SES?SES.stop():speechSynthesis.cancel())}catch(e){}ac();sfx.tap();closeOv()};
   $('#mHelp').onclick=()=>{closeOv();showGuideTemp('Soldaki çubukla yürü, ⬆ ile zıpla. Ekranı kaydırıp etrafa bak. Blok koymak için raftan bir blok seç ve dokun. Bloğu kaldırmak için üstüne basılı tut. 🗺️ ile istediğin yere ışınlan.',9000)};
   $('#mHome').onclick=()=>{save();location.href='../index.html#akl'};if(window.top!==window)$('#mHome').hidden=true}
 
@@ -1172,7 +1174,7 @@ function guideShow(){const g=TUT[S.tut];MARK.visible=false;clearTimeout(gtT);gTe
   renderBar();if(g.slot){const s=document.querySelector(`.slot[data-id="${g.slot}"]`);if(s)s.scrollIntoView({inline:'center',block:'nearest'})}}
 function guideCheck(ev){const g=TUT[S.tut];if(!g||!g.w)return;
   if(ev===g.w||(g.w==='collect'&&ev==='harvest')){S.tut++;dirty=true;sfx.good();setTimeout(guideShow,700)}}
-function hideGuide(){guide.classList.add('away');clearTimeout(gtT);setTimeout(()=>{guide.hidden=true;guide.classList.remove('away');guide.style.transform='';guide.style.opacity=''},220);try{speechSynthesis.cancel()}catch(e){}}
+function hideGuide(){guide.classList.add('away');clearTimeout(gtT);setTimeout(()=>{guide.hidden=true;guide.classList.remove('away');guide.style.transform='';guide.style.opacity=''},220);try{(window.SES?SES.stop():speechSynthesis.cancel())}catch(e){}}
 function dismissGuide(){const g=TUT[S.tut];if(!gTemp&&g&&g.ok){S.tut++;dirty=true;MARK.visible=false}gTemp=false;hideGuide()}
 $('#gok').addEventListener('click',e=>{e.stopPropagation();sfx.tap();dismissGuide()});
 let gy0=null;

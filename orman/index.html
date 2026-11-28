@@ -304,6 +304,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 <div id="fade"></div>
 <canvas id="fx"></canvas>
 
+<script src="../ses/ses.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -462,8 +463,9 @@ let TRV=null;
 function pickVoice(){if(!TTS)return;try{const vs=speechSynthesis.getVoices()||[],c=vs.filter(v=>/^tr(-|_|$)/i.test(v.lang||''));TRV=c.find(v=>/enhanced|premium|geliştirilmiş/i.test(v.name))||c.find(v=>v.localService)||c[0]||null}catch(e){}}
 if(TTS){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
 const clean=t=>String(t).replace(/<[^>]+>/g,' ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/ \+ /g,' artı ').replace(/ − /g,' eksi ').replace(/\s+/g,' ').trim();
-function speak(t){if(!TTS||MUTED)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean(t));u.lang='tr-TR';if(TRV)u.voice=TRV;u.rate=.95;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
-function hush(){try{TTS&&speechSynthesis.cancel()}catch(e){}}
+function ttsOne(s,done){if(!TTS){if(done)done();return}try{const u=new SpeechSynthesisUtterance(s.t);u.lang='tr-TR';if(TRV)u.voice=TRV;u.rate=.95;u.pitch=1.15;if(done)u.onend=u.onerror=()=>done();speechSynthesis.speak(u)}catch(e){if(done)done()}}
+function speak(t){if(MUTED)return;const x=clean(t);if(!x)return;if(window.SES){SES.speak([{t:x,l:'tr'}],{fallback:ttsOne});return}if(!TTS)return;try{speechSynthesis.cancel();ttsOne({t:x})}catch(e){}}
+function hush(){try{window.SES?SES.stop():TTS&&speechSynthesis.cancel()}catch(e){}}
 
 /* ================= yiyecek çizimleri ================= */
 const NUTP=typeof Path2D!=='undefined'?new Path2D('M20 4C26 8 33 16 33 25C33 32 27 37 20 37C13 37 7 32 7 25C7 16 14 8 20 4Z'):null;

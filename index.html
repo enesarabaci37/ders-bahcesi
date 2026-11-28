@@ -550,6 +550,7 @@ body.noscroll{overflow:hidden}
 </div>
 <canvas id="fx"></canvas>
 
+<script src="ses/ses.js"></script>
 <script>
 /* ================= yardımcılar ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -609,6 +610,7 @@ const sfx={
 
 /* ================= sesli okuma ================= */
 const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+const CANSPEAK=TTS||!!window.SES;
 const VOICES={tr:null,en:null};
 function pickVoices(){
   if(!TTS)return;
@@ -622,28 +624,22 @@ function pickVoices(){
 if(TTS){pickVoices();try{speechSynthesis.addEventListener('voiceschanged',pickVoices)}catch(e){speechSynthesis.onvoiceschanged=pickVoices}}
 function cleanTR(t){
   return String(t).replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ')
-    .replace(/×/g,' kere ').replace(/÷/g,' bölü ').replace(/ [−-] /g,' eksi ').replace(/ \+ /g,' artı ').replace(/ = /g,' eşittir ')
+    .replace(/×/g,' kere ').replace(/÷/g,' bölü ').replace(/ − /g,' eksi ').replace(/(\d) - (?=\d)/g,'$1 eksi ').replace(/ - /g,', ').replace(/ \+ /g,' artı ').replace(/ = /g,' eşittir ')
     .replace(/_{2,}|⬜|…/g,' ... ')
     .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}★₺]/gu,' ')
     .replace(/\s+/g,' ').trim();
 }
 const cleanEN=t=>String(t).replace(/<[^>]+>/g,' ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
 /* segs: "metin" ya da [["metin","tr"],["apple","en"]] ; force: otomatik okuma kapalıyken de oku (hoparlör düğmesi) */
+function ttsSay(s,done){if(!TTS){if(done)done();return}try{const u=new SpeechSynthesisUtterance(s.t);u.lang=s.l==='en'?'en-US':'tr-TR';const v=VOICES[s.l==='en'?'en':'tr'];if(v)u.voice=v;u.rate=s.l==='en'?.82:.92;u.pitch=1.05;if(done)u.onend=u.onerror=()=>done();speechSynthesis.speak(u)}catch(e){if(done)done()}}
 function speak(segs,force){
-  if(!TTS||(!save.voice&&!force))return;
+  if(!CANSPEAK||(!save.voice&&!force))return;
   if(typeof segs==='string')segs=[[segs,'tr']];
-  try{
-    speechSynthesis.cancel();
-    segs.forEach(([txt,lang])=>{
-      const t=lang==='en'?cleanEN(txt):cleanTR(txt);if(!t)return;
-      const u=new SpeechSynthesisUtterance(t);
-      u.lang=lang==='en'?'en-US':'tr-TR';const v=VOICES[lang==='en'?'en':'tr'];if(v)u.voice=v;
-      u.rate=lang==='en'?.82:.92;u.pitch=1.05;
-      speechSynthesis.speak(u);
-    });
-  }catch(e){}
+  const list=segs.map(([txt,lang])=>({t:lang==='en'?cleanEN(txt):cleanTR(txt),l:lang==='en'?'en':'tr'})).filter(s=>s.t);
+  if(window.SES){SES.speak(list,{fallback:ttsSay});return}
+  try{speechSynthesis.cancel();list.forEach(s=>ttsSay(s))}catch(e){}
 }
-function hush(){try{if(TTS)speechSynthesis.cancel()}catch(e){}}
+function hush(){try{if(window.SES)SES.stop();else if(TTS)speechSynthesis.cancel()}catch(e){}}
 let ttsUnlocked=false;
 document.addEventListener('pointerdown',()=>{ // iPad Safari: ilk dokunuşta sesi aç
   if(ttsUnlocked||!TTS)return;ttsUnlocked=true;
@@ -653,12 +649,12 @@ document.addEventListener('pointerdown',()=>{ // iPad Safari: ilk dokunuşta ses
 
 function syncTools(){
   $$('.mute').forEach(b=>{b.textContent=save.muted?'🔇':'🔊';b.classList.toggle('off',save.muted)});
-  $$('.voice').forEach(b=>{b.hidden=!TTS;b.textContent=save.voice?'🗣️':'🤐';b.classList.toggle('off',!save.voice)});
-  $$('.say').forEach(b=>b.hidden=!TTS);
+  $$('.voice').forEach(b=>{b.hidden=!CANSPEAK;b.textContent=save.voice?'🗣️':'🤐';b.classList.toggle('off',!save.voice)});
+  $$('.say').forEach(b=>b.hidden=!CANSPEAK);
 }
 $$('.mute').forEach(b=>b.onclick=()=>{save.muted=!save.muted;persist();syncTools();sfx.tap()});
 $$('.voice').forEach(b=>b.onclick=()=>{save.voice=!save.voice;persist();syncTools();if(save.voice)speak('Sesli okuma açık.');else hush()});
-function sayBtn(segs,cls){const b=el('button','say'+(cls?' '+cls:''),'🔊');b.setAttribute('aria-label','Dinle');b.hidden=!TTS;b.onclick=()=>speak(typeof segs==='function'?segs():segs,true);return b}
+function sayBtn(segs,cls){const b=el('button','say'+(cls?' '+cls:''),'🔊');b.setAttribute('aria-label','Dinle');b.hidden=!CANSPEAK;b.onclick=()=>speak(typeof segs==='function'?segs():segs,true);return b}
 
 /* ================= akış ================= */
 let gen=0,cur=null,curSubject=null;
@@ -759,7 +755,7 @@ function endRound(stars,{leveled,next,msg}){
       <h3>${title}</h3><p>${text}</p>${brk}
       <div class="mbtns">${next?'<button class="mb main" data-a="next">Sonraki seviye ▶</button>':''}<button class="mb ${next?'':'main'}" data-a="again">${stars>=2?'Tekrar oyna':'Tekrar dene'}</button><button class="mb" data-a="list">Konulara dön</button></div>`,
       {next:()=>startAct(id,L+1),again:()=>startAct(id,L),list:()=>openSubject(a.s)});
-    speak(title+' '+text);
+    speak([[title,'tr'],[text,'tr']]);
   },500);
 }
 function winGame(stars){endRound(stars,{leveled:true,next:true,msg:`Seviye ${cur.L} tamamlandı.${stars<3?' Daha az hamleyle 3 yıldız alabilirsin.':''}`})}
@@ -767,7 +763,7 @@ function loseGame(msg){
   sfx.bad();
   later(()=>{openModal(`<div class="mstars">🌱</div><h3>Az kaldı!</h3><p>${msg}</p>
     <div class="mbtns"><button class="mb main" data-a="again">Tekrar dene</button><button class="mb" data-a="list">Konulara dön</button></div>`,
-    {again:()=>startAct(cur.id,cur.L),list:()=>openSubject(cur.a.s)});speak('Az kaldı! '+msg)},300);
+    {again:()=>startAct(cur.id,cur.L),list:()=>openSubject(cur.a.s)});speak([['Az kaldı!','tr'],[msg,'tr']])},300);
 }
 
 function confetti(){
