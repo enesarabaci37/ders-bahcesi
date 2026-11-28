@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sayı Kasabası">
+<meta name="theme-color" content="#ffd27a">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Sayı Kasabası</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Sayı Kasabası: 2. sınıf 2. dönem matematiği oyunla (problem çözme, zihinden işlem, eşitlik, çarpma, bölme-kesir,
+   para, saat, ölçme, yön, veri). Bilge Baykuş rehber. Tek oyun dünyası görünümü, renkler burada. */
+:root{
+  --sky:#ffd27a; --sky2:#fff0c8; --grass:#7ccf6a; --paper:#fffdf6; --paper2:#f4efe2;
+  --ink:#1f3347; --muted:#5b7083; --owl:#8a5cd6; --owl2:#6a42b0;
+  --sun:#ffc23c; --coral:#ff6b57; --blue:#3399e6; --leaf:#22a866;
+  --ok:#22a866; --no:#e5484d;
+  --display:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+  --gx:max(14px,env(safe-area-inset-left,0px)); --gxr:max(14px,env(safe-area-inset-right,0px));
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:linear-gradient(var(--sky) 0,var(--sky2) 55%,#e4f3d6 100%) fixed;color:var(--ink);font-family:var(--body);font-weight:700;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{max-width:900px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) var(--gxr) calc(env(safe-area-inset-bottom,0px) + 24px) var(--gx)}
+
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.rbtn{width:50px;height:50px;border-radius:16px;background:var(--paper);display:grid;place-items:center;font-size:24px;flex:none;
+  box-shadow:0 4px 0 rgba(31,51,71,.2);font-family:var(--display);font-weight:800}
+.rbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(31,51,71,.2)}
+.rbtn.off{opacity:.55}
+.rbtn.wide{width:auto;padding:0 14px;gap:6px;display:flex;align-items:center;font-size:22px}
+.htitle{flex:1;min-width:0;font-family:var(--display);font-size:26px;line-height:1;color:var(--owl2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htitle small{display:block;font-family:var(--body);font-size:13px;color:var(--ink);opacity:.75}
+
+/* harita */
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.place{position:relative;display:flex;align-items:center;gap:12px;text-align:left;background:var(--paper);border-radius:22px;padding:12px 14px;min-height:92px;box-shadow:0 6px 0 rgba(31,51,71,.18)}
+.place:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(31,51,71,.18)}
+.place .pi{flex:none;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:38px;background:var(--c)}
+.place .pt{flex:1;min-width:0}
+.place b{display:block;font-family:var(--display);font-size:22px;line-height:1.05}
+.place small{display:block;color:var(--muted);font-size:14px;line-height:1.25}
+.place .pst{font-size:18px;letter-spacing:1px;color:#d9cfb6}.place .pst i{font-style:normal}.place .pst i.on{color:var(--sun)}
+.place .num{position:absolute;top:-8px;left:-6px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:15px;font-family:var(--display)}
+.place .when{position:absolute;top:-9px;right:10px;background:var(--sun);border-radius:999px;font-size:12px;padding:1px 8px}
+.place.lock{filter:grayscale(1);opacity:.6}
+.place.next{box-shadow:0 0 0 4px var(--owl),0 6px 0 rgba(31,51,71,.18);animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 8px rgba(138,92,214,.4),0 6px 0 rgba(31,51,71,.18)}}
+.mapintro{display:flex;align-items:center;gap:12px;background:rgba(255,253,246,.92);border-radius:20px;padding:10px 14px;margin-bottom:14px;box-shadow:0 4px 0 rgba(31,51,71,.12)}
+.mapintro .owlbig{font-size:52px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+.mapintro p{margin:0;font-size:17px;line-height:1.35}
+
+/* oyun */
+.bar{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:22px;padding:8px 10px 8px 8px;box-shadow:0 5px 0 rgba(31,51,71,.18);margin-bottom:10px;min-height:76px}
+.bar .owl{font-size:46px;line-height:1;flex:none;animation:bob 2.4s ease-in-out infinite}
+.bar .owl.talk{animation:talk .3s ease-in-out 4}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes talk{50%{transform:scale(1.12) rotate(4deg)}}
+.say{flex:1;min-width:0;font-size:clamp(18px,3.8vw,23px);line-height:1.3}
+.say b{color:var(--owl2);font-family:var(--display);font-size:1.12em}
+.ibtn{flex:none;width:52px;height:52px;border-radius:50%;background:var(--paper2);font-size:24px;display:grid;place-items:center}
+.ibtn:active{transform:scale(.94)}
+.dots{display:flex;justify-content:center;gap:7px;margin:0 0 10px}
+.dots i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.75)}
+.dots i.cur{background:var(--ink)}.dots i.ok{background:var(--ok)}.dots i.no{background:var(--coral)}
+.card{background:var(--paper);border-radius:24px;box-shadow:0 6px 0 rgba(31,51,71,.18);padding:14px;margin:0 auto;max-width:760px}
+.vis{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.tip{max-width:640px;margin:10px auto 0;background:#fff1c9;border-radius:16px;padding:10px 14px;text-align:center;font-size:17px;animation:rise .3s}
+@keyframes rise{from{transform:translateY(8px);opacity:.3}to{transform:none;opacity:1}}
+.big{font-family:var(--display);font-size:clamp(34px,8vw,52px);line-height:1.1;text-align:center}
+.big .q{display:inline-block;min-width:1.4em;padding:0 .2em;border-radius:.3em;background:var(--owl);color:#fff}
+
+/* sayı gösterimleri */
+.pk{display:flex;flex-direction:column;align-items:center;gap:4px}
+.box10 i{font-style:normal}
+.box10{flex:none;display:grid;grid-template-columns:repeat(5,1.1em);gap:1px;background:#f6d9a8;border:3px solid #c98c4a;border-radius:10px;padding:3px;font-size:15px;line-height:1}
+.grp{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:flex-end;max-width:330px}
+.ones{display:flex;flex-wrap:wrap;gap:2px;max-width:150px;font-size:24px;line-height:1.1}
+.lbl{width:100%;text-align:center;color:var(--muted);font-size:15px}
+
+/* tuş takımı */
+.pad{max-width:330px;margin:12px auto 0}
+.disp{min-height:66px;background:var(--paper);border-radius:18px;box-shadow:inset 0 0 0 3px #e6dcc4;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:40px;margin-bottom:10px}
+.disp.ok{background:#ddf5e7;box-shadow:inset 0 0 0 3px var(--ok)}.disp.no{background:#fde0df;animation:shk .4s}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{height:60px;border-radius:16px;background:var(--paper);box-shadow:0 4px 0 rgba(31,51,71,.16);font-family:var(--display);font-size:30px}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(31,51,71,.16)}
+.key.ok{background:var(--leaf);color:#fff}.key.del{color:var(--muted)}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* seçenekler */
+.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
+.opt{min-width:92px;min-height:66px;padding:8px 16px;border-radius:18px;background:var(--paper);box-shadow:0 5px 0 rgba(31,51,71,.18);font-family:var(--display);font-size:28px;line-height:1.1}
+.opt.txt{font-size:21px}
+.opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,51,71,.18)}
+.opt.ok{background:var(--ok);color:#fff}.opt.no{background:#fde0df;animation:shk .4s;opacity:.7}
+
+/* tren */
+.train{display:flex;gap:6px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
+.wagon{background:#e5484d;border-radius:10px 10px 4px 4px;padding:6px;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;position:relative;margin-bottom:12px}
+.wagon::after{content:"";position:absolute;left:12%;right:12%;bottom:-12px;height:12px;background:radial-gradient(circle at 20% 50%,#333 5px,transparent 6px),radial-gradient(circle at 80% 50%,#333 5px,transparent 6px)}
+.seat{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.85);display:grid;place-items:center;font-size:18px;line-height:1}
+.loco{font-size:54px;line-height:1;margin-bottom:6px}
+
+/* terazi */
+.scale{position:relative;height:200px;max-width:560px;margin:0 auto}
+.beam{position:absolute;left:8%;right:8%;top:60px;height:10px;background:var(--ink);border-radius:5px;transition:transform .6s;transform-origin:50% 50%}
+.pan{position:absolute;top:10px;width:42%;min-height:58px;display:flex;justify-content:center;align-items:flex-end;font-family:var(--display);font-size:clamp(26px,6vw,38px);border-bottom:6px solid var(--ink);border-radius:0 0 40% 40%;padding:0 6px 4px;background:rgba(255,255,255,.6);transform:translateY(-100%)}
+.pan.l{left:-4%}.pan.r{right:-4%}
+.post{position:absolute;left:50%;top:60px;width:12px;margin-left:-6px;bottom:20px;background:var(--ink);border-radius:6px}
+.base{position:absolute;left:35%;right:35%;bottom:8px;height:14px;background:var(--ink);border-radius:8px}
+.pan .q{display:inline-block;min-width:1.2em;background:var(--owl);color:#fff;border-radius:.25em;text-align:center}
+
+/* çiftlik */
+.baskets{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.bsk{width:104px;min-height:96px;border-radius:14px 14px 40px 40px;background:#e8c08a;border:4px solid #b9864c;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:1px;padding:6px 4px;font-size:22px;line-height:1.05;position:relative}
+.bsk .bn{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;font-size:13px;padding:0 8px;font-family:var(--display)}
+.bsk:active{transform:scale(.97)}
+.bsk.hl{box-shadow:0 0 0 4px var(--sun)}
+
+/* pizza / paylaştırma */
+.friends{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.fr{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fr>span{font-size:40px;line-height:1}
+.plate{width:110px;min-height:84px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 8px #eee4cf,0 4px 0 rgba(0,0,0,.08);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1px;padding:12px;font-size:20px;line-height:1}
+.fr:active .plate{transform:scale(.96)}
+.pile{font-size:30px;text-align:center;min-height:40px;letter-spacing:2px;line-height:1.2}
+.pz{width:min(240px,60vw);height:auto;display:block;margin:0 auto;cursor:pointer}
+.pz path{transition:fill .2s}
+
+/* para */
+.money{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.coin{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:16px;line-height:1;text-align:center;
+  background:radial-gradient(circle at 35% 30%,#fff0b3,#e2b33c 70%);color:#5c4200;box-shadow:inset 0 0 0 4px #c9962a,0 3px 0 rgba(0,0,0,.15)}
+.coin.lira{background:radial-gradient(circle at 50% 50%,#f5d96b 0 45%,#d9dde2 47%,#aeb5bd 100%);box-shadow:inset 0 0 0 4px #9aa2aa,0 3px 0 rgba(0,0,0,.15);font-size:18px}
+.note{width:104px;height:56px;border-radius:8px;display:grid;place-items:center;font-family:var(--display);font-size:23px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);background-image:linear-gradient(90deg,rgba(255,255,255,.2) 0 22%,transparent 22%)}
+.note.n5{background-color:#8b6bb0}.note.n10{background-color:#d9534f}.note.n20{background-color:#3a9d5d}.note.n50{background-color:#e8913a}.note.n100{background-color:#3b7dd8}.note.n200{background-color:#d46ba3}
+.mbtn:active{transform:translateY(3px)}
+.till{min-height:90px;background:#f4ecd9;border-radius:18px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;box-shadow:inset 0 3px 0 rgba(0,0,0,.06)}
+.till:empty::before{content:"Paraları buraya koy";color:#a08c64}
+.till .coin,.till .note{transform:scale(.8);margin:-6px}
+.total{text-align:center;font-family:var(--display);font-size:24px;margin:6px 0}
+.price{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px dashed var(--coral);border-radius:14px;padding:4px 12px;font-family:var(--display);font-size:28px}
+
+/* saat */
+.clockbox{width:min(250px,64vw);margin:0 auto}
+.clk{width:100%;height:auto;display:block}
+.hh,.mh{transition:transform .35s}
+.cctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:380px;margin:12px auto 0}
+.cbtn{min-height:56px;border-radius:16px;background:var(--paper);box-shadow:0 4px 0 rgba(31,51,71,.16);font-family:var(--display);font-size:19px}
+.cbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(31,51,71,.16)}
+.go{display:block;margin:14px auto 0;background:var(--owl);color:#fff;font-family:var(--display);font-size:24px;border-radius:999px;padding:12px 34px;min-height:58px;box-shadow:0 5px 0 var(--owl2)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--owl2)}
+.go.alt{background:var(--paper);color:var(--ink);box-shadow:0 5px 0 rgba(31,51,71,.18);font-size:19px;padding:10px 22px;min-height:50px}
+
+/* ölçme */
+.ruler{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
+
+/* harita */
+.map{display:grid;gap:3px;max-width:430px;margin:0 auto;background:#9cd58a;padding:6px;border-radius:18px}
+.mc{aspect-ratio:1;background:#c9ecb9;border-radius:8px;display:grid;place-items:center;font-size:clamp(20px,6vw,34px);line-height:1;position:relative}
+.mc.path{background:#fff1c9}
+.mc small{position:absolute;bottom:1px;font-size:10px;font-family:var(--body);color:var(--ink)}
+.mc .me{position:absolute;inset:0;display:grid;place-items:center;font-size:1em;transition:all .3s}
+
+/* veri */
+.votes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:32px;min-height:46px}
+.votes span.done{opacity:.25}
+.votes span.cur{animation:pulse .9s ease-in-out infinite;display:inline-block}
+@keyframes pulse{50%{transform:scale(1.2)}}
+.ttab{width:100%;max-width:520px;margin:10px auto 0;border-collapse:separate;border-spacing:0 6px}
+.ttab td{background:var(--paper);padding:8px 10px;font-size:20px}
+.ttab td:first-child{border-radius:14px 0 0 14px;font-size:30px;width:64px;text-align:center}
+.ttab td:last-child{border-radius:0 14px 14px 0}
+.ttab tr.tapr td{cursor:pointer;box-shadow:0 4px 0 rgba(31,51,71,.14)}
+.ttab tr.tapr:active td{transform:translateY(2px)}
+.tally{font-family:var(--display);font-size:26px;letter-spacing:2px;color:var(--ink)}
+.tally s{text-decoration-thickness:3px;text-decoration-color:var(--coral)}
+.graph{display:grid;gap:6px;max-width:560px;margin:0 auto}
+.graph div{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:12px;padding:4px 8px}
+.graph b{width:44px;font-size:28px;text-align:center}.graph span{font-size:24px;letter-spacing:1px}
+
+/* öğren kartları */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.lc{background:var(--paper);border-radius:20px;padding:14px;box-shadow:0 5px 0 rgba(31,51,71,.18);text-align:left;display:flex;gap:12px;align-items:flex-start}
+.lc .e{font-size:44px;line-height:1;flex:none}
+.lc b{display:block;font-family:var(--display);font-size:22px;color:var(--owl2);line-height:1.1;margin-bottom:2px}
+.lc p{margin:0;font-size:16px;line-height:1.4}
+.lc:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,51,71,.18)}
+.lc.seen{background:#f3eefc}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(31,51,71,.45);display:grid;place-items:center;padding:16px;overflow-y:auto}
+.mbox{background:var(--paper);border-radius:28px;padding:22px 20px;width:100%;max-width:430px;text-align:center;animation:mpop .35s}
+@keyframes mpop{0%{transform:scale(.7)}70%{transform:scale(1.05)}100%{transform:scale(1)}}
+.mbox h3{font-family:var(--display);font-size:34px;margin:4px 0;line-height:1.05}
+.mbox p{margin:0 0 12px;color:var(--muted)}
+.mstars{font-size:52px;letter-spacing:4px;line-height:1;color:#e6dcc4}.mstars i{font-style:normal}.mstars i.on{color:var(--sun)}
+.stk{font-size:76px;line-height:1;margin:6px 0;animation:mpop .5s .3s both}
+.mbtns{display:grid;gap:10px;margin-top:10px}
+.mb{border-radius:16px;padding:12px;font-family:var(--display);font-size:21px;background:var(--paper2);min-height:54px}
+.mb.main{background:var(--owl);color:#fff;box-shadow:0 4px 0 var(--owl2)}
+.album{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.album span{aspect-ratio:1;border-radius:16px;background:var(--paper2);display:grid;place-items:center;font-size:34px}
+.album span.no{font-size:20px;color:#cfc6b0}
+
+#splash{position:fixed;inset:0;z-index:70;display:grid;place-items:center;text-align:center;padding:24px;background:linear-gradient(var(--sky),var(--sky2))}
+#splash .logo{font-family:var(--display);font-weight:800;font-size:clamp(50px,12vw,92px);line-height:.9;color:var(--owl2);text-shadow:0 4px 0 #fff,0 9px 0 rgba(0,0,0,.12)}
+#splash .logo span{display:block;color:var(--coral);font-size:.62em}
+#splash .bird{font-size:clamp(90px,24vw,150px);line-height:1.1;animation:bob 2.4s ease-in-out infinite}
+#splash .town{font-size:clamp(30px,8vw,48px);letter-spacing:6px;margin:6px 0 10px}
+#splash p{margin:12px 0 0;font-size:17px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
+@media (max-width:520px){.htitle{font-size:21px}.bar .owl{font-size:38px}.ibtn{width:46px;height:46px;font-size:21px}.bsk{width:88px;font-size:19px}.seat{width:22px;height:22px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <button class="rbtn" id="homeBtn" aria-label="Geri">‹</button>
+    <div class="htitle" id="htitle">Sayı Kasabası<small>Matematik macerası</small></div>
+    <button class="rbtn wide" id="albumBtn" aria-label="Rozetler">⭐ <b id="starN">0</b></button>
+    <button class="rbtn" id="sndBtn" aria-label="Sesi aç ya da kapat">🔊</button>
+  </div>
+  <main id="view"></main>
+</div>
+<div id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div id="splash">
+  <div>
+    <div class="bird">🦉</div>
+    <div class="logo">Sayı<span>Kasabası</span></div>
+    <div class="town">🧁🚂⚖️🐔🍕🏪⏰</div>
+    <button class="go" id="playBtn">Oyna ▶</button>
+    <p>Merhaba, ben Bilge Baykuş! Kasabamızda herkesin matematiğe ihtiyacı var. Bize yardım eder misin?</p>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+
+<script>
+(()=>{
+'use strict';
+/* ================= yardımcılar ================= */
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const rnd=n=>Math.floor(Math.random()*n), ri=(a,b)=>a+rnd(b-a+1), pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let gen=0;const later=(fn,ms)=>{const g=gen;setTimeout(()=>{if(g===gen)fn()},ms)};
+/* Türkçe sayı ekleri: ek(45,'abl') -> 45'ten */
+const ONES=['','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz'],TENS=['','on','yirmi','otuz','kırk','elli','altmış','yetmiş','seksen','doksan'];
+function lastWord(n){n=Math.abs(n);if(n===0)return 'sıfır';if(n%10)return ONES[n%10];if(n%100)return TENS[(n%100)/10];if(n%1000)return 'yüz';return 'bin'}
+const VW='aeıioöuü';
+function ek(n,k){
+  const w=lastWord(n),lv=[...w].reverse().find(c=>VW.includes(c)),back='aıou'.includes(lv),last=w[w.length-1],ev=VW.includes(last),hard='çfhkpsşt'.includes(last);
+  const i4='ei'.includes(lv)?'i':'aı'.includes(lv)?'ı':'ou'.includes(lv)?'u':'ü';
+  const s={abl:(hard?'t':'d')+(back?'an':'en'),loc:(hard?'t':'d')+(back?'a':'e'),dat:(ev?'y':'')+(back?'a':'e'),acc:(ev?'y':'')+i4,gen:(ev?'n':'')+i4+'n'}[k];
+  return n+"'"+s;
+}
+const DIST=['','birer','ikişer','üçer','dörder','beşer','altışar','yedişer','sekizer','dokuzar','onar'];
+const HN=['on iki','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz','on','on bir'];
+const HACC=['on ikiyi','biri','ikiyi','üçü','dördü','beşi','altıyı','yediyi','sekizi','dokuzu','onu','on biri'];
+const HDAT=['on ikiye','bire','ikiye','üçe','dörde','beşe','altıya','yediye','sekize','dokuza','ona','on bire'];
+function timeText(t){const h=Math.floor(t/60)%12,m=t%60;
+  if(m===0)return HN[h];if(m===30)return HN[h]+' buçuk';if(m===15)return HACC[h]+' çeyrek geçiyor';if(m===45)return HDAT[(h+1)%12]+' çeyrek var';return HN[h]+' '+m}
+const numOpts=(ans,c,n=3)=>{const o=new Set([ans]);for(const x of shuffle(c))if(o.size<n&&x>=0&&x!==ans)o.add(x);for(let k=1;o.size<n;k++){o.add(ans+k);if(o.size<n&&ans-k>=0)o.add(ans-k)}return shuffle([...o])};
+
+/* ================= kayıt ================= */
+const SKEY='sayi-kasabasi-v1',MKEY='ders-bahcesi-v1';
+const fresh=()=>({v:1,stars:{},plays:{},badges:[],seen:{},muted:false});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.v===1)S=Object.assign(fresh(),s)}catch(e){}
+try{const m=JSON.parse(localStorage.getItem(MKEY)||'null');if(m)S.muted=!!m.muted}catch(e){}
+const persist=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}};
+function mainSave(fn){try{const m=JSON.parse(localStorage.getItem(MKEY)||'null')||{level:{},stars:{},stats:{},review:{},seen:{},muted:false,voice:true,day:null};fn(m);localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}}
+function credit(stars){mainSave(m=>{
+  const d=today();if(!m.day||m.day.d!==d)m.day={d,rounds:0,stars:0,qs:0};m.day.rounds++;m.day.stars+=stars;m.day.qs+=ROUND;
+  m.stars=m.stars||{};m.level=m.level||{};const st=m.stars.kasaba={};CH.forEach((c,i)=>{if(S.stars[c.id])st[i+1]=S.stars[c.id]});
+  m.level.kasaba=Math.min(unlocked()+1,CH.length);
+})}
+
+/* ================= ses ================= */
+let actx=null;
+function tone(f,dur=.15,type='sine',vol=.14,when=0){
+  if(S.muted)return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+    const t=actx.currentTime+when,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}
+}
+const sfx={tap:()=>tone(560,.07,'triangle',.07),good:()=>{tone(660,.12);tone(880,.16,'sine',.14,.1)},bad:()=>tone(200,.22,'sawtooth',.04),
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.13,i*.12)),pop:()=>tone(780,.06,'sine',.08),coin:()=>{tone(1200,.06,'square',.04);tone(1600,.08,'square',.04,.05)}};
+const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+let TRV=null;
+function pickVoice(){if(!TTS)return;try{const vs=speechSynthesis.getVoices()||[],c=vs.filter(v=>/^tr(-|_|$)/i.test(v.lang||''));TRV=c.find(v=>/enhanced|premium|geliştirilmiş/i.test(v.name))||c.find(v=>v.localService)||c[0]||null}catch(e){}}
+if(TTS){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+const clean=t=>String(t).replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/×/g,' kere ').replace(/÷/g,' bölü ').replace(/ [−-] /g,' eksi ').replace(/ \+ /g,' artı ').replace(/ = /g,' eşittir ').replace(/□|\?/g,' kaç ')
+  .replace(/₺/g,' lira ').replace(/≈/g,' yaklaşık ').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
+function say(t){
+  if(!TTS||S.muted)return;
+  try{speechSynthesis.cancel();const x=clean(t);if(!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='tr-TR';if(TRV)u.voice=TRV;u.rate=.95;u.pitch=1.05;speechSynthesis.speak(u)}catch(e){}
+  const o=$('.bar .owl');if(o){o.classList.remove('talk');void o.offsetWidth;o.classList.add('talk')}
+}
+const hush=()=>{try{if(TTS)speechSynthesis.cancel()}catch(e){}};
+document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}},{capture:true});
+
+/* ================= çizim yardımcıları ================= */
+/* n tane nesneyi 10'luk kutular + tekler olarak göster */
+function packs(n,e='🍪',lbl){
+  const T=Math.floor(n/10),O=n%10;let h='<div class="pk"><div class="grp">';
+  for(let i=0;i<T;i++)h+=`<div class="box10">${`<i>${e}</i>`.repeat(10)}</div>`;
+  if(O)h+=`<div class="ones">${e.repeat(O)}</div>`;
+  return h+'</div>'+(lbl?`<div class="lbl">${lbl}</div>`:'')+'</div>';
+}
+function clockSVG(t){
+  let s='<svg viewBox="-110 -110 220 220" class="clk" aria-hidden="true"><circle r="105" fill="#fff" stroke="#1E3A4A" stroke-width="6"/>';
+  for(let i=0;i<60;i++){const a=i*Math.PI/30,r1=i%5?93:87,r2=99;s+=`<line x1="${(Math.sin(a)*r1).toFixed(1)}" y1="${(-Math.cos(a)*r1).toFixed(1)}" x2="${(Math.sin(a)*r2).toFixed(1)}" y2="${(-Math.cos(a)*r2).toFixed(1)}" stroke="#557282" stroke-width="${i%5?1.5:3.5}"/>`}
+  for(let i=1;i<=12;i++){const a=i*Math.PI/6;s+=`<text x="${(Math.sin(a)*72).toFixed(1)}" y="${(-Math.cos(a)*72+8).toFixed(1)}" text-anchor="middle" font-size="23" font-weight="800" fill="#1E3A4A" font-family="Baloo 2, Nunito, sans-serif">${i}</text>`}
+  const m=t%60,h=(t/60)%12;
+  s+=`<g class="hh" style="transform:rotate(${h*30}deg)"><line y1="12" y2="-48" stroke="#FF6B57" stroke-width="10" stroke-linecap="round"/></g>`;
+  s+=`<g class="mh" style="transform:rotate(${m*6}deg)"><line y1="14" y2="-82" stroke="#3399E6" stroke-width="6" stroke-linecap="round"/></g>`;
+  return s+'<circle r="8" fill="#1E3A4A"/></svg>';
+}
+function moneyEl(v,cls=''){ // v kuruş
+  if(v>=500)return `<span class="note n${v/100} ${cls}">${v/100} ₺</span>`;
+  if(v===100)return `<span class="coin lira ${cls}">1 ₺</span>`;
+  return `<span class="coin ${cls}">${v}<br>kr</span>`;
+}
+function rulerSVG(len,start=0,obj='✏️'){
+  const W=620,u=38,x0=20;let s=`<svg viewBox="0 0 ${W} 150" class="ruler" aria-hidden="true">`;
+  const ox=x0+start*u;
+  s+=`<rect x="${ox}" y="34" width="${len*u}" height="30" rx="14" fill="#FFC23C" stroke="#c58f00" stroke-width="3"/><polygon points="${ox+len*u},34 ${ox+len*u+22},49 ${ox+len*u},64" fill="#f0c48a" stroke="#c58f00" stroke-width="3"/>`;
+  s+=`<rect x="${x0-8}" y="78" width="${15*u+16}" height="62" rx="8" fill="#fff8e6" stroke="#c9b98f" stroke-width="3"/>`;
+  for(let i=0;i<=15;i++){const x=x0+i*u;s+=`<line x1="${x}" y1="80" x2="${x}" y2="${i%5?100:108}" stroke="#1e3a4a" stroke-width="${i%5?2:3}"/><text x="${x}" y="130" font-size="20" text-anchor="middle" font-weight="800" fill="#1e3a4a" font-family="Baloo 2, Nunito, sans-serif">${i}</text>`}
+  return s+'</svg>';
+}
+function pizzaSVG(n,colored,cls='pz'){ // n eş dilim, colored: dilim index kümesi
+  let s=`<svg viewBox="-110 -110 220 220" class="${cls}"><circle r="104" fill="#e8a64a"/>`;
+  for(let i=0;i<n;i++){const a0=i*2*Math.PI/n-Math.PI/2,a1=(i+1)*2*Math.PI/n-Math.PI/2,r=96;
+    const p=n===1?`M0,-96A96,96 0 1,1 -0.1,-96Z`:`M0,0L${(Math.cos(a0)*r).toFixed(1)},${(Math.sin(a0)*r).toFixed(1)}A${r},${r} 0 0,1 ${(Math.cos(a1)*r).toFixed(1)},${(Math.sin(a1)*r).toFixed(1)}Z`;
+    s+=`<path data-i="${i}" d="${p}" fill="${colored.has(i)?'#ff6b57':'#ffe6a8'}" stroke="#c97a2b" stroke-width="4"/>`}
+  return s+'</svg>';
+}
+
+/* ================= bölümler ================= */
+const CH=[
+ {id:'pastane',name:'Pastane',sub:'Problem çözme',when:'Şubat',icon:'🧁',c:'#ffe3ee',badge:'🧁',
+  intro:'Pastaneye hoş geldin! Burada problemleri çözeceğiz. Önce hangi işlemi yapacağımızı düşünürüz, sonra hesaplarız.',
+  tips:[['➕','Toplama','"Daha geldi", "eklendi", "hepsi birlikte kaç" diyorsa toplarız.'],['➖','Çıkarma','"Satıldı", "yendi", "kaç kaldı", "kaç fazla" diyorsa çıkarırız.'],['📦','Onluk kutular','Her kutuda 10 kurabiye var. Önce kutuları onar onar say, sonra tekleri ekle.'],['🔎','Kontrol et','Çıkarmanın sonucunu toplayarak kontrol edebilirsin: 25 − 8 = 17, çünkü 17 + 8 = 25.']],
+  gen:k=>pick(['add','sub','sub2','add','miss'].slice(0,k<1?4:5))},
+ {id:'tren',name:'Tren İstasyonu',sub:'Zihinden işlem ve tahmin',when:'Şubat',icon:'🚂',c:'#e3f0ff',badge:'🚂',
+  intro:'Tren kalkmak üzere! Her vagonda 10 koltuk var. Kafadan hızlıca hesaplayalım.',
+  tips:[['🔟','10\'a tamamla','7 yolcu varsa 3 boş koltuk kalır, çünkü 7 + 3 = 10.'],['🚃','Onluk ekle','34\'e 2 vagon dolusu, yani 20 yolcu eklersek 54 olur. Sadece onlar basamağı değişir.'],['≈','Tahmin','38 + 41 için 40 + 40 = 80 deriz. Sonuç 80\'e yakındır.'],['👯','İkizler','6 + 6 = 12. İkizleri bilirsen 6 + 7 = 13 de kolaydır.']],
+  gen:k=>pick(k<1?['ten','ten','tens','double']:['ten','tens','tens','est','double','near'])},
+ {id:'terazi',name:'Terazi Köprüsü',sub:'Eşitlik ve eksik sayı',when:'Mart',icon:'⚖️',c:'#e4f7e6',badge:'⚖️',
+  intro:'Köprünün terazisi dengede olmalı! Eşittir işareti "iki taraf aynı" demektir.',
+  tips:[['⚖️','Eşittir (=)','= işaretinin iki yanı aynı değerde olmalı: 3 + 5 = 6 + 2, çünkü ikisi de 8.'],['□','Eksik sayı','□ + 4 = 9 ise □ yerine 5 gelir. 9\'dan 4\'ü çıkarırız.'],['✅','Doğru mu?','4 + 3 = 5 + 1 yanlıştır: bir taraf 7, öbür taraf 6.']],
+  gen:k=>pick(k<1?['miss','miss','tf','bal']:['miss','bal','bal','tf','subm'])},
+ {id:'ciftlik',name:'Çiftlik',sub:'Çarpma',when:'Mart',icon:'🐔',c:'#fff1c9',badge:'🥚',
+  intro:'Tavuklar yumurtladı! Yumurtaları sepetlere eşit koyacağız. Eşit grupları saymanın kısa yolu çarpmadır.',
+  tips:[['🧺','Eşit gruplar','3 sepette dörder yumurta: 4 + 4 + 4 = 12. Kısaca 3 × 4 = 12.'],['✖️','Kere','3 × 4\'ü "3 kere 4" diye okuruz.'],['🔁','Yer değiştir','3 × 4 ile 4 × 3 aynı sonucu verir: 12.'],['🐸','Ritmik say','5 × 3 için beşer say: 5, 10, 15.']],
+  gen:k=>pick(k<1?['build','build','groups','table']:['build','groups','table','table','swap'])},
+ {id:'pizza',name:'Pizzacı',sub:'Bölme, yarım ve çeyrek',when:'Mart - Nisan',icon:'🍕',c:'#ffe2cc',badge:'🍕',
+  intro:'Pizzacıda paylaşma zamanı! Herkes eşit pay almalı.',
+  tips:[['🤝','Eşit paylaştır','12 kurabiyeyi 3 arkadaşa birer birer dağıt. Her birine 4 düşer: 12 ÷ 3 = 4.'],['🍕','Yarım','Bir bütünü 2 eş parçaya bölersek her parça yarımdır.'],['🍰','Çeyrek','4 eş parçaya bölersek her parça çeyrektir. 4 çeyrek bir bütün eder.'],['🍎','Bir çokluğun yarısı','8 elmanın yarısı 4\'tür: 2 eş gruba ayırırız.']],
+  gen:k=>pick(k<1?['share','share','frac','half']:['share','frac','half','div','left'])},
+ {id:'market',name:'Market',sub:'Paralarımız',when:'Nisan',icon:'🏪',c:'#e9f7d9',badge:'💰',
+  intro:'Markette alışveriş yapıyoruz! Paraları doğru sayıp ödeyelim.',
+  tips:[['💵','Kâğıt paralar','5, 10, 20, 50, 100 ve 200 liralık kâğıt paralarımız var.'],['🪙','Madenî paralar','1, 5, 10, 25, 50 kuruş ve 1 lira. 100 kuruş = 1 lira.'],['➕','Büyükten başla','Paraları sayarken önce büyük paralardan başla: 20 + 10 + 5 = 35.'],['↩️','Para üstü','20 lira verdin, kitap 13 lira: para üstü 20 − 13 = 7 lira.']],
+  gen:k=>pick(k<1?['pay','pay','count','change']:['pay','pay','change','count','kurus'])},
+ {id:'saat',name:'Saat Kulesi',sub:'Tam, yarım, çeyrek saat',when:'Nisan - Mayıs',icon:'⏰',c:'#eae1fb',badge:'⏰',
+  intro:'Kulenin saati karıştı! Kısa kol akrep saati, uzun kol yelkovan dakikayı gösterir.',
+  tips:[['🕒','Tam saat','Yelkovan 12\'deyse saat tamdır. Akrep 3\'teyse saat üç.'],['🕞','Buçuk','Yelkovan 6\'daysa yarım saat geçmiştir: üç buçuk.'],['🕓','Çeyrek','Yelkovan 3\'teyse "çeyrek geçiyor", 9\'daysa "çeyrek var".'],['📅','Zaman','1 saat = 60 dakika, 1 gün = 24 saat, 1 hafta = 7 gün, 1 yıl = 12 ay.']],
+  gen:k=>pick(k<1?['set','read','read','set']:['set','read','after','set','fact'])},
+ {id:'olcum',name:'Ölçüm Atölyesi',sub:'Uzunluk ve ağırlık',when:'Mayıs',icon:'📏',c:'#dff3ff',badge:'📏',
+  intro:'Atölyede her şeyi ölçüyoruz! Cetvel, metre ve terazi kullanacağız.',
+  tips:[['📏','Cetvel','Ölçerken nesnenin ucunu 0\'a koyarız. Öbür ucu hangi sayıdaysa uzunluk odur.'],['🚌','Metre','Uzun şeyleri metre (m), kısa şeyleri santimetre (cm) ile ölçeriz. 1 m = 100 cm.'],['⚖️','Kilogram','Ağırlığı kilogram (kg) ile ölçeriz. Ağır taraf aşağı iner.'],['🤔','Tahmin','Ölçmeden önce tahmin et: kalem yaklaşık 15 cm, kapı yaklaşık 2 m.']],
+  gen:k=>pick(k<1?['ruler','ruler','unit','heavy']:['ruler','shift','unit','heavy','guess'])},
+ {id:'harita',name:'Hazine Haritası',sub:'Yön ve konum',when:'Haziran',icon:'🗺️',c:'#e4f7e6',badge:'💎',
+  intro:'Kasabanın haritasında hazine var! Yönleri takip edip hazineyi bulalım.',
+  tips:[['➡️','Sağ ve sol','Haritada sağ ➡️, sol ⬅️, yukarı ⬆️, aşağı ⬇️ yönleridir.'],['👣','Adım say','"3 adım sağa" demek 3 kare sağa gitmek demek.'],['📍','Konum','"Okulun sağında park var" demek, okuldan bir kare sağa gidince parkı bulursun demek.']],
+  gen:k=>pick(k<1?['follow','follow','where']:['follow','where','route','follow'])},
+ {id:'anket',name:'Anket Meydanı',sub:'Veri: çetele, tablo, grafik',when:'Haziran',icon:'📊',c:'#fff1c9',badge:'📊',
+  intro:'Kasabada anket yapıyoruz! Herkesin seçtiğini çetele ile sayıp tabloya yazalım.',
+  tips:[['✋','Çetele','Her seçim için bir çizgi çizeriz. 5. çizgi çaprazdır: <s>||||</s> = 5.'],['📋','Tablo','Çeteleyi sayıya çevirip tabloya yazarız.'],['📊','Grafik','En uzun sıra en çok seçileni gösterir. Farkı çıkarma ile buluruz.']],
+  gen:k=>pick(k<1?['tally','graph']:['tally','graph','graph'])},
+];
+const unlocked=()=>{let n=0;for(const c of CH){if(S.stars[c.id])n++;else break}return n};
+
+/* ================= arayüz ================= */
+const view=$('#view');
+function syncHud(){$('#sndBtn').textContent=S.muted?'🔇':'🔊';$('#sndBtn').classList.toggle('off',S.muted);$('#starN').textContent=Object.values(S.stars).reduce((a,b)=>a+b,0)}
+$('#sndBtn').onclick=()=>{S.muted=!S.muted;if(S.muted)hush();persist();mainSave(m=>{m.muted=S.muted});syncHud();sfx.tap()};
+$('#albumBtn').onclick=()=>{sfx.tap();openModal(`<h3>⭐ Rozetlerim</h3><p>Her dükkânı bitirince bir rozet kazanırsın!</p><div class="album">${CH.map(c=>S.badges.includes(c.id)?`<span>${c.badge}</span>`:'<span class="no">?</span>').join('')}</div><p>${S.badges.length} / ${CH.length}</p><div class="mbtns"><button class="mb main" data-a="ok">Tamam</button></div>`,{ok:closeModal});say(`${S.badges.length} rozetin var.`)};
+$('#homeBtn').onclick=()=>{if(cur){sfx.tap();showMap();return}hush();location.href='../index.html#mat'};
+function openModal(html,acts){const m=$('#mbox');m.innerHTML=html;$('#modal').hidden=false;m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{sfx.tap();acts[b.dataset.a]&&acts[b.dataset.a]()})}
+const closeModal=()=>{$('#modal').hidden=true};
+
+let cur=null;
+function showMap(){
+  gen++;cur=null;hush();closeModal();
+  $('#htitle').innerHTML='Sayı Kasabası<small>Matematik macerası</small>';
+  const u=unlocked();view.innerHTML='';
+  view.append(el('div','mapintro',`<span class="owlbig">🦉</span><p>${u===0?'Hadi Pastane\'den başlayalım! Dükkânları sırayla gez, her birinde yeni bir şey öğren.':u>=CH.length?'Bütün kasabayı gezdin! İstediğin dükkâna yeniden git.':'Sıradaki dükkân seni bekliyor! İstersen eskilere de dönebilirsin.'}</p>`));
+  const g=el('div','mapgrid');
+  CH.forEach((c,i)=>{
+    const lock=i>u,st=S.stars[c.id]||0;
+    const b=el('button','place'+(lock?' lock':'')+(i===u?' next':''));b.style.setProperty('--c',c.c);
+    b.innerHTML=`<span class="num">${i+1}</span><span class="when">${c.when}</span><span class="pi">${c.icon}</span><span class="pt"><b>${c.name}</b><small>${c.sub}</small><span class="pst">${[0,1,2].map(k=>`<i class="${k<st?'on':''}">★</i>`).join('')}</span></span>`;
+    b.onclick=()=>{if(lock){sfx.bad();say(`Önce ${CH[u].name} dükkânını bitirmelisin.`);return}sfx.tap();startCh(i)};
+    g.append(b);
+  });
+  view.append(g);syncHud();scrollTo(0,0);
+}
+function showTips(i,then){
+  gen++;closeModal();const c=CH[i];cur={i,c};hush();
+  $('#htitle').innerHTML=`${c.icon} ${c.name}<small>${c.sub}</small>`;
+  view.innerHTML='';
+  const bar=el('div','bar',`<span class="owl">🦉</span><div class="say">${c.intro}</div>`);
+  const sb=el('button','ibtn','🔊');sb.setAttribute('aria-label','Dinle');sb.onclick=()=>say(c.intro);bar.append(sb);view.append(bar);
+  const g=el('div','cards');
+  c.tips.forEach(([e,t,p])=>{const b=el('button','lc',`<span class="e">${e}</span><span><b>${t}</b><p>${p}</p></span>`);b.onclick=()=>{b.classList.add('seen');say(t+'. '+p)};g.append(b)});
+  view.append(g);
+  const go=el('button','go','Hazırım, başlayalım! ▶');go.onclick=()=>{sfx.tap();S.seen[c.id]=1;persist();then()};view.append(go);
+  say(c.intro+' Kartlara dokunarak dinleyebilirsin.');syncHud();scrollTo(0,0);
+}
+const ROUND=6;
+function startCh(i){if(!S.seen[CH[i].id])return showTips(i,()=>runRound(i));runRound(i)}
+function runRound(i){gen++;closeModal();const c=CH[i];cur={i,c,k:S.plays[c.id]||0,q:0,miss:0,res:[]};$('#htitle').innerHTML=`${c.icon} ${c.name}<small>${c.sub}</small>`;next()}
+let lastKey='';
+const fresh1=(f,key)=>{let v;for(let t=0;t<10;t++){v=f();if(key(v)!==lastKey)break}lastKey=key(v);return v};
+function next(){
+  gen++;hush();const {c,k}=cur;
+  if(cur.q>=ROUND)return finish();
+  view.innerHTML='';
+  const bar=el('div','bar','<span class="owl">🦉</span><div class="say"></div>');
+  const sb=el('button','ibtn','🔊');sb.setAttribute('aria-label','Tekrar dinle');
+  const tb=el('button','ibtn','💡');tb.setAttribute('aria-label','Nasıl yapılır?');tb.onclick=()=>{sfx.tap();const s=cur;showTips(s.i,()=>{gen++;cur=s;next()})};
+  bar.append(sb,tb);
+  const dots=el('div','dots');for(let j=0;j<ROUND;j++)dots.append(el('i',j<cur.q?(cur.res[j]?'ok':'no'):j===cur.q?'cur':''));
+  const stage=el('div');view.append(bar,dots,stage);
+  let tries=0,done=false,line='',tipBox=null;
+  const tip=html=>{if(!tipBox){tipBox=el('div','tip');stage.append(tipBox)}tipBox.innerHTML='💡 '+html;tipBox.hidden=false};
+  const api={
+    set(t){line=t;bar.querySelector('.say').innerHTML=t;sb.onclick=()=>say(t)},
+    speak(){say(line)},
+    right(after=1000,msg){if(done)return;done=true;sfx.good();cur.res[cur.q]=tries===0;
+      say(msg||pick(['Aferin!','Harika!','Süpersin!','Doğru!','Bravo!','Çok iyi!']));dots.children[cur.q].className=tries?'no':'ok';cur.q++;later(next,after+(tries?400:0))},
+    /* yanlış: ilkinde ipucu, ikincisinde doğruyu göster ve geç */
+    wrong(hint,show){if(done)return true;tries++;cur.miss++;sfx.bad();
+      if(tries===1){if(hint){tip(hint);say('Olmadı. İpucu: '+hint)}else say('Olmadı, bir daha dene.');return false}
+      done=true;cur.res[cur.q]=false;dots.children[cur.q].className='no';if(show)show();say('Doğrusu bu. Bir sonrakinde yaparsın!');cur.q++;later(next,2600);return true},
+    /* sayma: hata sayılır ama görev bitmez */
+    miss(hint){cur.miss++;tries++;sfx.bad();tip(hint);say(hint)},
+    tip,get done(){return done},k,
+  };
+  MISSION[c.id](stage,api,c.gen(k),k);
+  later(()=>api.speak(),250);syncHud();
+}
+function finish(){
+  const {c,i,miss}=cur,stars=miss===0?3:miss<=2?2:1;
+  const first=!S.stars[c.id];S.stars[c.id]=Math.max(S.stars[c.id]||0,stars);S.plays[c.id]=(S.plays[c.id]||0)+1;
+  let nb=false;if(!S.badges.includes(c.id)){S.badges.push(c.id);nb=true}
+  persist();credit(stars);sfx.win();confetti();
+  const nx=i+1<CH.length?CH[i+1]:null,praise=stars===3?'Muhteşem!':stars===2?'Harika!':'Güzel deneme!';
+  openModal(`<div class="mstars">${[0,1,2].map(j=>`<i class="${j<stars?'on':''}">★</i>`).join('')}</div><h3>${praise}</h3>
+    ${nb?`<div class="stk">${c.badge}</div><p>Yeni rozet kazandın!</p>`:`<p>${stars<3?'3 yıldız için tekrar oyna. Her seferinde sorular biraz zorlaşır!':'Sen bir matematik yıldızısın!'}</p>`}
+    <div class="mbtns">${nx?`<button class="mb main" data-a="next">${first?'Yeni dükkân':'Sıradaki'}: ${nx.icon} ${nx.name} ▶</button>`:''}
+    <button class="mb ${nx?'':'main'}" data-a="again">Tekrar oyna</button><button class="mb" data-a="map">🗺️ Kasaba</button></div>`,
+    {next:()=>startCh(i+1),again:()=>runRound(i),map:showMap});
+  say(praise+(nb?' Yeni bir rozet kazandın!':''));
+}
+
+/* ---------- ortak bileşenler ---------- */
+function numpad(onOk,maxLen=3){
+  const box=el('div','pad'),d=el('div','disp','&nbsp;'),keys=el('div','keys');let v='';
+  const upd=()=>{d.innerHTML=v||'&nbsp;';d.classList.remove('ok','no')};
+  [1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].forEach(x=>{const b=el('button','key'+(x==='✓'?' ok':x==='⌫'?' del':''),String(x));
+    b.setAttribute('aria-label',x==='⌫'?'Sil':x==='✓'?'Tamam':String(x));
+    b.onclick=()=>{if(x==='⌫'){v=v.slice(0,-1);sfx.tap();upd();return}if(x==='✓'){if(!v){sfx.bad();return}const n=+v;onOk(n,ok=>{d.classList.add(ok?'ok':'no');if(!ok)later(()=>{v='';upd()},700)});return}
+      if(v.length>=maxLen)return;v=(v==='0'?'':v)+x;sfx.tap();upd()};keys.append(b)});
+  box.append(d,keys);box.show=n=>{v=String(n);d.innerHTML=v;d.classList.add('ok')};return box;
+}
+function options(vals,isRight,fmt=x=>x,cls='',onRight,hint,show){ // basit tek doğru seçenek
+  const box=el('div','opts');
+  vals.forEach(v=>{const b=el('button','opt '+cls,fmt(v));b._v=v;b.onclick=()=>{
+    if(box.dataset.done||b.classList.contains('no'))return;
+    if(isRight(v)){b.classList.add('ok');box.dataset.done=1;onRight(b)}else{b.classList.add('no');if(show(b,box))box.dataset.done=1}};box.append(b)});
+  return box;
+}
+/* tek doğru seçenekli soru kısayolu */
+function ask(stage,api,vals,ans,{fmt,cls,hint,after,msg,showFn}={}){
+  const box=options(vals,v=>v===ans,fmt,cls,()=>{showFn&&showFn();api.right(after,msg)},hint,
+    ()=>api.wrong(hint,()=>{[...box.children].forEach(x=>{if(x._v===ans)x.classList.add('ok')});showFn&&showFn()}));
+  stage.append(box);return box;
+}
+
+/* ================= görevler ================= */
+const MISSION={};
+
+/* 1. Pastane: problem çözme */
+const NAMES=[['Elif',"Elif'in","Elif'ten"],['Can',"Can'ın","Can'dan"],['Zeynep',"Zeynep'in","Zeynep'ten"],['Ali',"Ali'nin","Ali'den"],['Defne',"Defne'nin","Defne'den"],['Emir',"Emir'in","Emir'den"],['Ece',"Ece'nin","Ece'den"],['Kerem',"Kerem'in","Kerem'den"],['Ada',"Ada'nın","Ada'dan"],['Mert',"Mert'in","Mert'ten"]];
+const SWEET=[['🍪','kurabiye'],['🧁','kek'],['🍩','çörek'],['🥐','poğaça']];
+MISSION.pastane=(stage,api,t,k)=>{
+  const [e,w]=pick(SWEET),hard=k>=1,NM=pick(NAMES),nm=NM[0];
+  let a,b,ans,op,text,vis,check;
+  if(t==='add'){if(hard){a=ri(15,58);b=ri(6,Math.min(39,99-a))}else{a=ri(10,40);if(a%10===9)a--;b=ri(0,2)*10+ri(1,9-a%10)}ans=a+b;op='+';
+    text=pick([`Tepside <b>${a}</b> ${w} vardı. Fırından <b>${b}</b> ${w} daha çıktı. Şimdi kaç ${w} var?`,`${nm} sabah <b>${a}</b>, öğlen <b>${b}</b> ${w} yaptı. Hepsi kaç ${w}?`]);
+    vis=`${packs(a,e,a+' '+w)}<div class="big">+</div>${packs(b,e,b+' '+w)}`}
+  else if(t==='sub'){if(hard){a=ri(30,90);b=ri(6,a-8)}else{a=ri(15,49);if(a%10<2)a+=3;b=ri(0,Math.floor(a/10)-1)*10+ri(1,a%10)}ans=a-b;op='−';
+    text=pick([`Vitrinde <b>${a}</b> ${w} vardı. <b>${b}</b> tanesi satıldı. Kaç ${w} kaldı?`,`${NM[1]} elinde <b>${a}</b> ${w} vardı. <b>${b}</b> tanesini arkadaşlarına verdi. Kaç ${w} kaldı?`]);
+    vis=packs(a,e,a+' '+w)}
+  else if(t==='sub2'){a=ri(20,hard?80:45);b=ri(5,a-5);if(!hard&&(a%10)<(b%10))b=b-(b%10)+(a%10);if(b<1)b=ri(1,a-1);ans=a-b;op='−';const N2=pick(NAMES.filter(x=>x!==NM)),n2=N2[0];
+    text=`${nm} <b>${a}</b>, ${n2} <b>${b}</b> ${w} yaptı. ${nm}, ${N2[2]} kaç tane <b>fazla</b> yaptı?`;
+    vis=`${packs(a,e,nm)}${packs(b,e,n2)}`}
+  else{a=ri(12,45);ans=ri(5,hard?40:25);const c=a+ans;b=c;op='−';
+    text=`Elimizde <b>${a}</b> ${w} var. <b>${c}</b> tane olması için kaç ${w} daha yapmalıyız?`;
+    vis=packs(a,e,a+' '+w)}
+  api.set(text);
+  const card=el('div','card');card.append(el('div','vis',vis));stage.append(card);
+  const q1=el('div');stage.append(q1);
+  const opBox=el('div','opts');
+  q1.append(el('p','tip','🤔 Önce düşün: Hangi işlemi yapmalıyız?'));
+  [['+','➕ Toplama'],['−','➖ Çıkarma']].forEach(([o,l])=>{const bt=el('button','opt txt',l);bt.onclick=()=>{
+    if(o!==op){bt.classList.add('no');api.miss(op==='+'?'Sayılar bir araya geliyor, artıyor. Bu yüzden toplarız.':t==='sub2'?'"Kaç fazla" diye soruyor. Büyükten küçüğü çıkarırız.':t==='miss'?'Ne kadar eksik olduğunu buluyoruz. Büyük sayıdan küçük sayıyı çıkarırız.':'Bir kısmı gitti, azaldı. Bu yüzden çıkarırız.');return}
+    bt.classList.add('ok');sfx.good();opBox.querySelectorAll('button').forEach(x=>x.disabled=true);
+    const expr=t==='miss'?`${b} − ${a} = ?`:`${a} ${op} ${b} = ?`;
+    const ex=el('div','big',expr.replace('?','<span class="q">?</span>'));q1.append(ex);
+    say(expr+' Sonucu yaz.');
+    const pad=numpad((n,mark)=>{if(api.done)return;
+      if(n===ans){mark(true);ex.innerHTML=expr.replace('?',ans);api.right(1300,`Doğru! Cevap ${ans}.`)}
+      else{mark(false);const h=op==='+'?`Önce birlikleri topla: ${a%10} + ${b%10}. ${(a%10)+(b%10)>9?'10 ya da daha fazla olursa 1 onluk elde var!':''} Sonra onlukları topla.`:
+        `Önce birlikleri çıkar. ${(t==='miss'?b%10<a%10:a%10<b%10)?'Birlikler yetmezse bir onluğu boz!':''} Sonra onlukları çıkar.`;
+        api.wrong(h,()=>{pad.show(ans);ex.innerHTML=expr.replace('?',ans)})}});
+    q1.append(pad);
+  };opBox.append(bt)});
+  q1.append(opBox);
+};
+
+/* 2. Tren: zihinden işlem */
+function trainHTML(full,extra=0,cap=10){
+  let h='<div class="train"><span class="loco">🚂</span>';const wag=Math.ceil((full+extra)/cap)||1;
+  for(let w=0;w<Math.max(wag,1);w++){h+='<div class="wagon">';for(let s=0;s<cap;s++){const i=w*cap+s;h+=`<span class="seat">${i<full?'🙂':i<full+extra?'🟡':''}</span>`}h+='</div>'}
+  return h+'</div>';
+}
+MISSION.tren=(stage,api,t,k)=>{
+  const card=el('div','card');stage.append(card);
+  if(t==='ten'){const n=ri(1,9),ans=10-n;api.set(`Vagonda <b>${n}</b> yolcu var. Vagon 10 kişilik. Kaç kişi daha binebilir?`);
+    card.innerHTML=trainHTML(n);ask(stage,api,numOpts(ans,[ans+1,ans-1,n,ans+2]),ans,{hint:`Boş koltukları say ya da ${ek(n,'abl')} 10'a kadar say.`,msg:`Evet! ${n} + ${ans} = 10.`});return}
+  if(t==='tens'){const a=ri(11,k<1?49:69),m=ri(1,3)*(rnd(2)||a<30?1:-1),b=Math.abs(m)*10,ans=m>0?a+b:a-b;
+    api.set(m>0?`Trende <b>${a}</b> yolcu var. <b>${Math.abs(m)}</b> vagon dolusu yani <b>${b}</b> yolcu daha bindi. Kaç yolcu oldu?`:`Trende <b>${a}</b> yolcu vardı. <b>${b}</b> yolcu indi. Kaç yolcu kaldı?`);
+    card.innerHTML=`<div class="big">${a} ${m>0?'+':'−'} ${b} = <span class="q">?</span></div>`;
+    ask(stage,api,numOpts(ans,[ans+1,ans-1,ans+10,ans-10,a+Math.abs(m)]),ans,{hint:`Sadece onlar basamağı değişir: ${Math.floor(a/10)} onluk ${m>0?'+':'−'} ${Math.abs(m)} onluk. Birler aynı kalır: ${a%10}.`});return}
+  if(t==='double'){const a=ri(2,9),near=k>=1&&rnd(2),b=near?a+1:a,ans=a+b;
+    api.set(near?`İkizleri hatırla! <b>${a} + ${b}</b> kaç eder?`:`Her vagona <b>${a}</b> yolcu bindi. İki vagonda kaç yolcu var? <b>${a} + ${a}</b>`);
+    card.innerHTML=`<div class="big">${a} + ${b} = <span class="q">?</span></div>`;
+    ask(stage,api,numOpts(ans,[ans+1,ans-1,ans+2,ans-2]),ans,{hint:near?`${a} + ${a} = ${a*2}. Bir fazlası kaç?`:`${ek(a,'acc')} iki kere say.`});return}
+  if(t==='near'){const a=ri(3,9),ans=a+9;api.set(`<b>${a} + 9</b> kaç eder? İpucu: 9, 10'a çok yakın!`);card.innerHTML=`<div class="big">${a} + 9 = <span class="q">?</span></div>`;
+    ask(stage,api,numOpts(ans,[ans+1,ans-1,a+10]),ans,{hint:`${a} + 10 = ${a+10}. 9, 10'dan 1 eksik, o zaman sonuç da 1 eksik.`});return}
+  /* tahmin */
+  const a=ri(12,78),b=ri(11,Math.min(88,99-a)),ra=Math.round(a/10)*10,rb=Math.round(b/10)*10,ans=ra+rb;
+  api.set(`İki trende <b>${a}</b> ve <b>${b}</b> yolcu var. Toplam <b>yaklaşık</b> kaç yolcu var?`);
+  card.innerHTML=`<div class="big">${a} + ${b} ≈ <span class="q">?</span></div>`;
+  ask(stage,api,numOpts(ans,[ans+10,ans-10,ans+20].filter(x=>x>0)),ans,{fmt:x=>'≈ '+x,hint:`En yakın onluğa yuvarla: ${a} → ${ra}, ${b} → ${rb}. Sonra topla.`,msg:`Evet! ${ra} + ${rb} = ${ans}. Gerçek sonuç ${a+b}, ${ans}'e çok yakın.`});
+};
+
+/* 3. Terazi */
+function scaleEl(L,R){
+  const s=el('div','scale');s.innerHTML=`<div class="post"></div><div class="base"></div><div class="beam"><div class="pan l">${L}</div><div class="pan r">${R}</div></div>`;
+  s.tilt=d=>{s.querySelector('.beam').style.transform=`rotate(${Math.max(-12,Math.min(12,d*3))}deg)`};return s;
+}
+MISSION.terazi=(stage,api,t,k)=>{
+  const card=el('div','card');stage.append(card);
+  const M=k<1?10:20;
+  if(t==='miss'||t==='bal'){
+    let a,b,c,ans;
+    if(t==='miss'){const s=ri(4,M);a=ri(1,s-1);ans=s-a;b=null;c=s}
+    else{const s=ri(6,M);a=ri(1,s-1);b=s-a;c=ri(1,s-1);while(c===a)c=ri(1,s-1);ans=s-c}
+    const L=t==='miss'?`${a} + <span class="q">□</span>`:`${a} + ${b}`,R=t==='miss'?`${c}`:`${c} + <span class="q">□</span>`;
+    api.set(t==='miss'?`Terazi dengede olsun! <b>${a} + □ = ${c}</b>. Kutuya hangi sayı gelmeli?`:`İki taraf eşit olmalı: <b>${a} + ${b} = ${c} + □</b>. Kutuya hangi sayı gelmeli?`);
+    const sc=scaleEl(L,R);card.append(sc,el('div','big',(t==='miss'?`${a} + □ = ${c}`:`${a} + ${b} = ${c} + □`).replace('□','<span class="q">□</span>')));
+    sc.tilt(t==='miss'?-2:2);
+    const box=options(numOpts(ans,[ans+1,ans-1,a,c,a+b].filter(x=>x>0),4),v=>v===ans,x=>x,'',()=>{
+      sc.querySelectorAll('.q').forEach(q=>q.textContent=ans);card.querySelector('.big .q').textContent=ans;sc.tilt(0);api.right(1400,`Dengede! ${t==='miss'?`${a} + ${ans} = ${c}`:`${a} + ${b} = ${c} + ${ans}`}.`)},
+      null,(bt)=>{if(api.done)return true;const v=bt._v,l=t==='miss'?a+v:a+b,r=t==='miss'?c:c+v;sc.tilt(r>l?1:-1);later(()=>sc.tilt(t==='miss'?-2:2),900);
+        return api.wrong(t==='miss'?`${ek(c,'abl')} ${ek(a,'acc')} çıkar. Ya da ${ek(a,'abl')} ${ek(c,'dat')} kadar ileri say.`:`Önce sol tarafı topla: ${a} + ${b} = ${a+b}. Sonra ${ek(c,'dat')} kaç eklersek ${a+b} olur?`,()=>{[...box.children].forEach(x=>{if(x._v===ans)x.classList.add('ok')});sc.querySelectorAll('.q').forEach(q=>q.textContent=ans);sc.tilt(0)})});
+    stage.append(box);return}
+  if(t==='subm'){const a=ri(8,M),ans=ri(1,a-1),c=a-ans;
+    api.set(`<b>${a} − □ = ${c}</b>. Kutuya hangi sayı gelmeli?`);card.innerHTML=`<div class="big">${a} − <span class="q">□</span> = ${c}</div>`;
+    ask(stage,api,numOpts(ans,[ans+1,ans-1,a+c,c].filter(x=>x>0),4),ans,{hint:`${ek(a,'abl')} kaç çıkarırsak ${c} kalır? ${ek(c,'abl')} ${ek(a,'dat')} kadar say.`});return}
+  /* doğru mu yanlış mı */
+  const a=ri(1,9),b=ri(1,9),s=a+b,ok=rnd(2)===1;let c=ri(1,Math.max(1,s-1)),d=s-c;if(!ok)d+=pick([1,-1,2]);if(d<0)d=1;
+  const real=a+b===c+d;
+  api.set(`<b>${a} + ${b} = ${c} + ${d}</b>. Bu eşitlik doğru mu?`);
+  const sc=scaleEl(`${a} + ${b}`,`${c} + ${d}`);card.append(sc);sc.tilt(0);
+  ask(stage,api,[true,false],real,{fmt:x=>x?'✅ Doğru':'❌ Yanlış',cls:'txt',hint:`Sol taraf: ${a} + ${b} = ${a+b}. Sağ taraf: ${c} + ${d} = ${c+d}. Aynı mı?`,showFn:()=>sc.tilt((c+d)-(a+b)),msg:real?`Evet! İki taraf da ${a+b}.`:`Evet, yanlış! Bir taraf ${a+b}, öbür taraf ${c+d}.`});
+};
+
+/* 4. Çiftlik: çarpma */
+MISSION.ciftlik=(stage,api,t,k)=>{
+  const card=el('div','card');stage.append(card);
+  const mx=k<1?5:5,bmx=k<1?5:10;
+  if(t==='build'){
+    const g=ri(2,mx),n=ri(2,Math.min(5,bmx)),nb=Math.min(6,g+ri(1,2));
+    api.set(`<b>${g}</b> sepete <b>${DIST[n]}</b> yumurta koy. Sepete dokununca bir yumurta girer.`);
+    const bs=el('div','baskets'),cnt=Array(nb).fill(0);
+    const els=cnt.map((_,j)=>{const b=el('button','bsk');b.setAttribute('aria-label',`${j+1}. sepet`);b.onclick=()=>{if(api.done)return;if(cnt[j]>=9){sfx.bad();return}cnt[j]++;sfx.pop();draw()};bs.append(b);return b});
+    const draw=()=>els.forEach((b,j)=>{b.innerHTML='🥚'.repeat(cnt[j])+(cnt[j]?`<span class="bn">${cnt[j]}</span>`:'')});
+    draw();card.append(bs);
+    const ctl=el('div','opts');const empty=el('button','opt txt','↺ Boşalt'),chk=el('button','opt txt','✓ Bitti');ctl.append(empty,chk);stage.append(ctl);
+    empty.onclick=()=>{sfx.tap();cnt.fill(0);draw()};
+    let phase=1;
+    chk.onclick=()=>{if(api.done||phase!==1)return;
+      const full=cnt.filter(x=>x>0);
+      if(full.length===g&&full.every(x=>x===n)){phase=2;sfx.good();ctl.remove();
+        say(`Harika! ${g} sepette ${DIST[n]} yumurta. Toplam kaç yumurta var?`);
+        card.append(el('div','big',`${Array(g).fill(n).join(' + ')} = ${g} × ${n} = <span class="q">?</span>`));
+        const ans=g*n;ask(stage,api,numOpts(ans,[ans+n,ans-n,g+n,ans+1]),ans,{hint:`${DIST[n].replace(/^./,c=>c.toUpperCase())} say: ${Array.from({length:g},(_,i)=>n*(i+1)).slice(0,-1).join(', ')}…`,msg:`Doğru! ${g} kere ${n}, ${ans} eder.`})}
+      else{const h=full.length!==g?`${g} sepet dolu olmalı. Şimdi ${full.length} sepette yumurta var.`:`Her sepette ${n} yumurta olmalı. Sepetlerdeki sayılara bak.`;
+        if(api.wrong(h,()=>{cnt.fill(0);for(let j=0;j<g;j++)cnt[j]=n;draw()})){ctl.remove()}}};
+    return}
+  if(t==='groups'){const g=ri(2,5),n=ri(2,bmx),e=pick(['🥚','🍎','🐥','🌽']),ans=g*n;
+    api.set(`Kaç tane ${e} var? Gruplara bak: <b>${g} × ${n}</b>`);
+    const bs=el('div','baskets');for(let j=0;j<g;j++){const b=el('div','bsk');b.innerHTML=e.repeat(n);bs.append(b)}card.append(bs,el('div','big',`${g} × ${n} = <span class="q">?</span>`));
+    ask(stage,api,numOpts(ans,[ans+n,ans-n,g+n,ans+1,ans-1]),ans,{hint:`${g} grup, her grupta ${n} tane: ${Array(g).fill(n).join(' + ')}.`});return}
+  if(t==='swap'){const a=ri(2,5),b=ri(2,5);api.set(`<b>${a} × ${b} = ${a*b}</b> ise <b>${b} × ${a}</b> kaç eder?`);card.innerHTML=`<div class="big">${b} × ${a} = <span class="q">?</span></div>`;
+    ask(stage,api,numOpts(a*b,[a*b+1,a+b,a*b-a]),a*b,{hint:'Çarpmada sayıların yeri değişince sonuç değişmez!'});return}
+  const a=ri(1,5),b=ri(1,k<1?5:10),ans=a*b;
+  api.set(`Çarpım tablosu! <b>${a} × ${b}</b> kaç eder?`);card.innerHTML=`<div class="big">${a} × ${b} = <span class="q">?</span></div>`;
+  ask(stage,api,numOpts(ans,[ans+a,ans-a,ans+b,a+b,ans+1].filter(x=>x>=0),4),ans,{hint:b<=5?`${DIST[b]?DIST[b]:b} say, ${a} kere: ${Array.from({length:a},(_,i)=>b*(i+1)).join(', ')}`:`${DIST[a]} say, ${b} kere: ${a}, ${a*2}, ${a*3}…`});
+};
+
+/* 5. Pizzacı: bölme ve kesirler */
+MISSION.pizza=(stage,api,t,k)=>{
+  const card=el('div','card');stage.append(card);
+  if(t==='share'||t==='left'){
+    const f=ri(2,4),each=ri(2,k<1?4:5),left=t==='left'?ri(1,f-1):0,total=f*each+left,e=pick(['🍪','🍕','🍓','🍬']);
+    api.set(`<b>${total}</b> ${e} var. <b>${f}</b> arkadaşa eşit paylaştır. Tabaklara birer birer dokun.`);
+    let pile=total;const plates=Array(f).fill(0);
+    const pileEl=el('div','pile');const fr=el('div','friends');
+    const pl=plates.map((_,j)=>{const w=el('button','fr',`<span>${['🧒','👧','👦','🧑'][j]}</span><div class="plate"></div>`);w.onclick=()=>give(j);fr.append(w);return w.querySelector('.plate')});
+    const draw=()=>{pileEl.innerHTML=e.repeat(pile)||'&nbsp;';pl.forEach((p,j)=>p.innerHTML=e.repeat(plates[j]))};
+    let asked=false;
+    function give(j){if(api.done||asked)return;if(pile<=0){sfx.bad();return}
+      const mn=Math.min(...plates);if(plates[j]>mn){api.miss('Eşit olmalı! Önce az olan tabaklara ver.');return}
+      if(pile<f&&plates.every(x=>x===plates[0])&&t==='left'&&pile===left){api.miss('Herkese eşit verilemiyor. Kalanlar artar!');return}
+      plates[j]++;pile--;sfx.pop();draw();
+      if(pile===left&&plates.every(x=>x===each)){asked=true;later(()=>{
+        say(`Herkes eşit aldı! Her birine kaç tane düştü?${left?' Kaç tane arttı?':''}`);
+        card.append(el('div','big',`${total} ÷ ${f} = <span class="q">?</span>${left?' <small style="font-size:.5em">kalan ?</small>':''}`));
+        if(!left)ask(stage,api,numOpts(each,[each+1,each-1,f,total-f]),each,{hint:'Bir tabaktakileri say.',msg:`Doğru! ${total} bölü ${f} eşittir ${each}.`});
+        else ask(stage,api,shuffle([[each,left],[each+1,left],[each,left+1],[each-1,f]]).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i).map(x=>x.join('|')),each+'|'+left,{cls:'txt',fmt:x=>{const [a,b]=x.split('|');return `Her birine ${a}, kalan ${b}`},hint:'Bir tabağı say, sonra ortada kalanları say.'});
+      },400)}}
+    draw();card.append(pileEl,fr);return}
+  if(t==='frac'){
+    const n=pick(k<1?[2,4]:[2,4,4]),want=n===2?1:pick([1,2,4]);
+    const word=n===2?'yarısını':want===1?'çeyreğini':want===2?'yarısını':'tamamını';
+    api.set(`Pizza <b>${n}</b> eş parçaya kesildi. Pizzanın <b>${word}</b> ketçapla boya. Dilimlere dokun.`);
+    const col=new Set();const holder=el('div');card.append(holder);
+    const draw=()=>{holder.innerHTML=pizzaSVG(n,col);holder.querySelectorAll('path').forEach(p=>p.onclick=()=>{if(api.done)return;const i=+p.dataset.i;col.has(i)?col.delete(i):col.add(i);sfx.pop();draw()})};draw();
+    const chk=el('button','go','✓ Bitti');stage.append(chk);
+    chk.onclick=()=>{if(api.done)return;if(col.size===want){chk.remove();api.right(1300,`Evet! ${n} parçanın ${want} tanesi.`)}else{
+      if(api.wrong(n===4&&want===1?'Çeyrek, 4 eş parçadan biridir.':n===4&&want===2?'4 çeyreğin yarısı 2 çeyrektir.':want===4?'Tamamı, bütün dilimler demek.':'Yarım, 2 eş parçadan biridir.',()=>{col.clear();for(let i=0;i<want;i++)col.add(i);draw()}))chk.remove()}};
+    return}
+  if(t==='half'){const n=ri(2,k<1?6:10)*2,e=pick(['🍎','🍓','🧁','🍋']),qtr=k>=1&&n%4===0&&rnd(2);const ans=qtr?n/4:n/2;
+    api.set(`<b>${n}</b> ${e} var. Bunların <b>${qtr?'çeyreği':'yarısı'}</b> kaç tanedir?`);
+    card.innerHTML=`<div class="pile">${e.repeat(n)}</div>`;
+    ask(stage,api,numOpts(ans,[ans+1,ans-1,n,ans*2]),ans,{hint:qtr?`${n} tanesini 4 eş gruba ayır. Bir grupta kaç tane olur?`:`${n} tanesini 2 eş gruba ayır. Bir grupta kaç tane olur?`});return}
+  const d=ri(2,5),ans=ri(2,5),a=d*ans;api.set(`<b>${a} ÷ ${d}</b> kaç eder? İpucu: ${d} kere kaç ${a} eder?`);card.innerHTML=`<div class="big">${a} ÷ ${d} = <span class="q">?</span></div>`;
+  ask(stage,api,numOpts(ans,[ans+1,ans-1,d,a-d]),ans,{hint:`${DIST[d]} say: ${Array.from({length:ans+1},(_,i)=>d*(i+1)).join(', ')}… Kaç kere saydın?`});
+};
+
+/* 6. Market: paralar */
+const SHOP=[['🧸','oyuncak ayı'],['📕','kitap'],['⚽','top'],['🎒','çanta'],['🪁','uçurtma'],['🧃','meyve suyu'],['🖍️','boya kalemi'],['🎲','zar oyunu']];
+MISSION.market=(stage,api,t,k)=>{
+  const card=el('div','card');stage.append(card);const [ie,iw]=pick(SHOP);
+  if(t==='pay'){
+    const price=k<1?pick([5,10,15,20,25,30,35,40,45,50,60,70]):ri(6,120);
+    api.set(`${ie} ${iw} <b>${price} lira</b>. Kasaya tam <b>${price} lira</b> koy.`);
+    card.innerHTML=`<div style="text-align:center"><span class="price">${ie} ${price} ₺</span></div>`;
+    const till=el('div','till'),tot=el('div','total','Kasada: 0 ₺');let sum=0;card.append(tot,till);
+    const wallet=el('div','money');[1,5,10,20,50,100].forEach(v=>{const b=el('button','mbtn',moneyEl(v*100));b.setAttribute('aria-label',v+' lira');b.onclick=()=>{if(api.done)return;sum+=v;sfx.coin();till.insertAdjacentHTML('beforeend',moneyEl(v*100));tot.textContent=`Kasada: ${sum} ₺`;
+      if(sum===price)return api.right(1300,`Tam ${price} lira! Teşekkürler!`);
+      if(sum>price){tot.textContent=`Kasada: ${sum} ₺ (fazla!)`;if(!api.wrong(`${price} liradan fazla oldu. Büyük paralardan başla: önce onlukları, sonra beşlik ve birlikleri koy.`)){later(()=>{sum=0;till.innerHTML='';tot.textContent='Kasada: 0 ₺'},900)}}};wallet.append(b)});
+    const clr=el('button','go alt','↺ Paraları geri al');clr.onclick=()=>{sfx.tap();sum=0;till.innerHTML='';tot.textContent='Kasada: 0 ₺'};
+    stage.append(el('div','card',''),);stage.lastChild.append(wallet);stage.append(clr);return}
+  if(t==='change'){const price=ri(3,k<1?19:45),paid=[10,20,50,100].find(x=>x>price),ans=paid-price;
+    api.set(`${ie} ${iw} <b>${price} lira</b>. Kasiyere <b>${paid} lira</b> verdin. Ne kadar para üstü alırsın?`);
+    card.innerHTML=`<div class="money"><span class="price">${ie} ${price} ₺</span> ${moneyEl(paid*100)}</div>`;
+    ask(stage,api,numOpts(ans,[ans+1,ans-1,price,ans+10].filter(x=>x>0)),ans,{fmt:x=>x+' ₺',hint:`Para üstü = verdiğin para − fiyat: ${paid} − ${price}. ${ek(price,'abl')} ${ek(paid,'dat')} kadar ileri say.`});return}
+  if(t==='count'){const pool=k<1?[10,5,1,20]:[50,20,10,5,1];const n=ri(2,k<1?4:5);const set=Array.from({length:n},()=>pick(pool)).sort((a,b)=>b-a);const ans=set.reduce((a,b)=>a+b,0);
+    api.set(`Kumbarada bu paralar var. Toplam kaç lira?`);card.innerHTML=`<div class="money">${set.map(v=>moneyEl(v*100)).join('')}</div>`;
+    ask(stage,api,numOpts(ans,[ans+1,ans-1,ans+5,ans-5,ans+10].filter(x=>x>0)),ans,{fmt:x=>x+' ₺',hint:`Büyük paradan başla: ${set.join(' + ')}.`});return}
+  const kind=pick(['l','s','c']);
+  if(kind==='l'){api.set('1 lira kaç kuruştur?');card.innerHTML=`<div class="money">${moneyEl(100)} = ?</div>`;ask(stage,api,[10,50,100,1000],100,{fmt:x=>x+' kuruş',cls:'txt',hint:'100 kuruş bir lira eder.'});return}
+  if(kind==='s'){const c=pick([[50,50],[25,25,50],[25,25,25,25],[50,25,25]]);api.set('Bu madenî paralar toplam kaç kuruş?');card.innerHTML=`<div class="money">${c.map(v=>moneyEl(v)).join('')}</div>`;
+    const ans=c.reduce((a,b)=>a+b,0);ask(stage,api,numOpts(ans,[75,100,125,50].filter(x=>x!==ans)),ans,{fmt:x=>x+' kuruş',cls:'txt',hint:'İkişer ikişer topla. 50 + 50 = 100 kuruş = 1 lira.',msg:ans===100?'Evet! 100 kuruş, yani 1 lira.':'Doğru!'});return}
+  api.set('Hangisi 1 liradan <b>az</b>?');ask(stage,api,shuffle([50,100,200,500]),50,{fmt:x=>moneyEl(x),cls:'txt',hint:'1 lira 100 kuruştur. 100\'den küçük olanı bul.'});
+};
+
+/* 7. Saat Kulesi */
+MISSION.saat=(stage,api,t,k)=>{
+  const card=el('div','card');stage.append(card);
+  const mins=k<1?[0,30]:[0,30,15,45];
+  if(t==='set'){
+    const target=ri(1,12)*60+pick(mins);let cur0=pick([0,6])*60+pick([0,30]);if(cur0%720===target%720)cur0+=180;let tm=cur0;
+    api.set(`Kule saatini <b>${timeText(target)}</b>${target%60===0?' yap (tam saat)':' yap'}.`);
+    const box=el('div','clockbox');box.innerHTML=clockSVG(tm);card.append(box);
+    const upd=()=>{const m=tm%60,h=(tm/60)%12;box.querySelector('.mh').style.transform=`rotate(${(Math.floor(tm/60)*360)+m*6}deg)`;box.querySelector('.hh').style.transform=`rotate(${h*30}deg)`};
+    const ctl=el('div','cctl');[['−1 saat',-60],['+1 saat',60],['−15 dakika',-15],['+15 dakika',15]].forEach(([l,d])=>{const b=el('button','cbtn',l);b.onclick=()=>{if(api.done)return;tm+=d;if(tm<0)tm+=720;sfx.tap();upd()};ctl.append(b)});
+    const chk=el('button','go','✓ Tamam');stage.append(ctl,chk);upd();
+    chk.onclick=()=>{if(api.done)return;if(tm%720===target%720){chk.remove();api.right(1300,`Evet! Saat ${timeText(target)}.`)}
+      else{const m=target%60;if(api.wrong(m===0?'Tam saatte uzun kol (yelkovan) 12\'de durur. Kısa kolu (akrep) doğru sayıya getir.':m===30?'Buçukta yelkovan 6\'da durur. Akrep iki sayının tam ortasındadır.':m===15?'Çeyrek geçe yelkovan 3\'te durur.':'Çeyrek var derken yelkovan 9\'da durur ve akrep bir sonraki saate yaklaşır.',()=>{tm=target;upd()}))chk.remove()}};
+    return}
+  if(t==='read'){const tm=ri(1,12)*60+pick(mins);api.set('Saat kaç?');const box=el('div','clockbox');box.innerHTML=clockSVG(tm);card.append(box);
+    const alts=[tm+180,tm+30,(tm+360)%720||720,tm-60,(Math.floor(tm/60)*60)+((tm%60+30)%60)].map(x=>((x%720)+720)%720).filter(x=>x%720!==tm%720);
+    const vals=[tm,...uniqT(alts).slice(0,2)].map(x=>x%720);
+    ask(stage,api,shuffle(vals),tm%720,{fmt:x=>'Saat '+timeText(x||720),cls:'txt',hint:'Önce uzun kola (yelkovan) bak: 12\'de ise tam, 6\'da ise buçuk. Sonra kısa kola (akrep) bak.'});return}
+  if(t==='after'){const st=ri(1,9)*60+(k>=2?pick([0,30]):0),d=pick([60,120,30]),end=st+d;
+    const dt=d===60?'1 saat':d===120?'2 saat':'yarım saat';api.set(`Parka gittiğimizde saat <b>${timeText(st)}</b> idi. <b>${dt}</b> oynadık. Eve döndüğümüzde saat kaçtı?`);
+    const box=el('div','clockbox');box.innerHTML=clockSVG(st);card.append(box);
+    const alts=[end+60,end-30>st?end-30:end+30,end+120].map(x=>x%720);
+    ask(stage,api,shuffle([end%720,...uniqT(alts.filter(x=>x!==end%720)).slice(0,2)]),end%720,{fmt:x=>'Saat '+timeText(x||720),cls:'txt',hint:d===30?'Yarım saat sonra yelkovan yarım tur döner.':'Akrep her saatte bir sonraki sayıya geçer.'});return}
+  const F=pick([['1 saat kaç dakikadır?',60,[30,100,24]],['1 gün kaç saattir?',24,[12,60,7]],['1 hafta kaç gündür?',7,[5,10,30]],['1 yıl kaç aydır?',12,[10,7,24]],['Yarım saat kaç dakikadır?',30,[15,50,60]],['Çeyrek saat kaç dakikadır?',15,[25,30,4]]]);
+  api.set(F[0]);card.innerHTML='<div class="big">📅 ⏰</div>';ask(stage,api,shuffle([F[1],...F[2]]),F[1],{hint:'Zaman birimlerini hatırla: 1 saat = 60 dakika, 1 gün = 24 saat, 1 hafta = 7 gün, 1 yıl = 12 ay.'});
+};
+function uniqT(a){return [...new Set(a.map(x=>x%720))]}
+
+/* 8. Ölçüm Atölyesi */
+const OBJ_UNIT=[['🚌 otobüsün boyu','metre'],['🚪 kapının boyu','metre'],['🏫 okul bahçesi','metre'],['✏️ kalemin boyu','santimetre'],['📕 kitabın eni','santimetre'],['🐜 karıncanın boyu','santimetre'],['🍉 karpuzun ağırlığı','kilogram'],['🧒 senin ağırlığın','kilogram'],['🥔 bir çuval patates','kilogram']];
+const GUESS=[['✏️ Bir kalem','15 cm',['15 m','150 cm']],['🚪 Sınıf kapısı','2 m',['20 cm','20 m']],['🛏️ Bir yatak','2 m',['2 cm','20 m']],['📱 Bir telefon','15 cm',['15 m','1 m']],['🍉 Bir karpuz','5 kg',['50 kg','500 kg']],['🍎 3 elma','yarım kg',['30 kg','10 kg']],['🐘 Bir fil','5000 kg',['50 kg','5 kg']]];
+MISSION.olcum=(stage,api,t,k)=>{
+  const card=el('div','card');stage.append(card);
+  if(t==='ruler'||t==='shift'){const start=t==='shift'?ri(1,4):0,len=ri(3,Math.min(12,15-start-1));
+    api.set(t==='shift'?'Dikkat! Kalem 0\'dan başlamıyor. Kalem kaç santimetre?':'Kalem kaç santimetre?');card.innerHTML=rulerSVG(len,start);
+    ask(stage,api,numOpts(len,[len+1,len-1,start+len,len+2].filter(x=>x>0)),len,{fmt:x=>x+' cm',cls:'txt',hint:t==='shift'?`Kalem ${ek(start,'loc')} başlıyor, ${ek(start+len,'loc')} bitiyor. ${start+len} − ${start} = ?`:'Kalemin ucu 0\'da. Öbür ucu hangi sayının üstünde?'});return}
+  if(t==='unit'){const [o,u]=fresh1(()=>pick(OBJ_UNIT),x=>x[0]);api.set(`<b>${o}</b> hangi birimle ölçülür?`);card.innerHTML=`<div class="big">${o.split(' ')[0]}</div>`;
+    ask(stage,api,['metre','santimetre','kilogram'],u,{cls:'txt',hint:'Uzun şeyler metre, kısa şeyler santimetre, ağırlık kilogram ile ölçülür.'});return}
+  if(t==='heavy'){const it=shuffle([['🍉',5],['🍎',1],['🎃',4],['🥥',2],['🍍',3],['🍇',1],['🥔',2]]).slice(0,2);if(it[0][1]===it[1][1])it[1][1]++;const hv=it[0][1]>it[1][1]?it[0]:it[1];
+    api.set(`${it[0][0]} <b>${it[0][1]} kg</b>, ${it[1][0]} <b>${it[1][1]} kg</b>. Terazinin hangi tarafı aşağı iner?`);
+    const sc=scaleEl(it[0][0],it[1][0]);card.append(sc);sc.tilt(0);
+    ask(stage,api,[it[0][0],it[1][0]],hv[0],{hint:'Ağır olan taraf aşağı iner. Hangisinin kilogramı daha çok?',showFn:()=>sc.tilt(it[1][1]-it[0][1]),msg:`Evet! ${hv[1]} kilogram daha ağır.`});return}
+  const [o,a,w]=fresh1(()=>pick(GUESS),x=>x[0]);api.set(`<b>${o}</b> yaklaşık ne kadardır? Tahmin et!`);card.innerHTML=`<div class="big">${o.split(' ')[0]}</div>`;
+  ask(stage,api,shuffle([a,...w]),a,{cls:'txt',hint:'Kendi boyunla karşılaştır. Sen yaklaşık 1 metre 30 santimetresin!'});
+};
+
+/* 9. Hazine haritası */
+const PLACES=[['🏫','okul'],['🌳','park'],['🏥','hastane'],['🏪','market'],['🕌','cami'],['⛲','çeşme'],['🏠','ev'],['🚒','itfaiye'],['📮','posta'],['🎡','lunapark']];
+const DIRS={sağ:[1,0,'➡️'],sol:[-1,0,'⬅️'],yukarı:[0,-1,'⬆️'],aşağı:[0,1,'⬇️']};
+MISSION.harita=(stage,api,t,k)=>{
+  const N=5,card=el('div','card');stage.append(card);
+  const cells=Array(N*N).fill(null),pl=shuffle(PLACES).slice(0,7);const free=shuffle([...Array(N*N).keys()]);
+  pl.forEach((p,i)=>cells[free[i]]=p);
+  const map=el('div','map');map.style.gridTemplateColumns=`repeat(${N},1fr)`;
+  const cellEls=cells.map((c,i)=>{const d=el('button','mc',c?`${c[0]}<small>${c[1]}</small>`:'');d.dataset.i=i;map.append(d);return d});
+  card.append(map);
+  const xy=i=>[i%N,(i/N)|0];
+  if(t==='follow'||t==='route'){
+    let start,steps,end;
+    for(let tries=0;tries<200;tries++){start=pick([...Array(N*N).keys()].filter(i=>!cells[i]));let [x,y]=xy(start);steps=[];
+      const ns=k<1?2:pick([2,3]);let ok=true;
+      for(let s=0;s<ns;s++){const dname=pick(Object.keys(DIRS).filter(d=>!steps.length||steps[steps.length-1][0]!==d)),n=ri(1,3);const [dx,dy]=DIRS[dname];x+=dx*n;y+=dy*n;if(x<0||y<0||x>=N||y>=N){ok=false;break}steps.push([dname,n])}
+      end=y*N+x;if(ok&&end!==start&&(cells[end]||tries>150))break;if(!ok)end=-1}
+    if(end<0||end===start){start=0;cells[0]=null;steps=[['sağ',2],['aşağı',1]];end=N+2}
+    if(!cells[end]){cells[end]=pick(PLACES.filter(p=>!pl.includes(p)));pl.push(cells[end]);cellEls[end].innerHTML=`${cells[end][0]}<small>${cells[end][1]}</small>`}
+    if(cells[start]){cells[start]=null;cellEls[start].innerHTML=''}
+    cellEls[start].append(el('span','me','🦉'));
+    const txt=steps.map(([d,n])=>`<b>${n} adım ${d==='yukarı'||d==='aşağı'?d:d+'a'}</b> ${DIRS[d][2]}`).join(', sonra ');
+    if(t==='follow'){api.set(`Baykuş buradan yola çıkıyor: ${txt} gidiyor. Hangi yere varır?`);
+      const ans=cells[end][1];
+      const box=ask(stage,api,shuffle([ans,...shuffle(pl.map(p=>p[1]).filter(x=>x!==ans)).slice(0,2)]),ans,{cls:'txt',fmt:x=>pl.find(p=>p[1]===x)[0]+' '+x,hint:'Parmağınla baykuştan başla ve adımları tek tek say.',showFn:()=>{let [x,y]=xy(start);steps.forEach(([d,n])=>{for(let j=0;j<n;j++){x+=DIRS[d][0];y+=DIRS[d][1];cellEls[y*N+x].classList.add('path')}})}});
+      return}
+    /* route: hedefe dokun */
+    api.set(`${txt} git. Vardığın yere dokun!`);
+    cellEls.forEach((c,i)=>c.onclick=()=>{if(api.done)return;
+      if(i===end){c.classList.add('path');api.right(1300)}else{sfx.bad();api.wrong('Baykuştan başla. Her adımda bir kare git.',()=>{let [x,y]=xy(start);steps.forEach(([d,n])=>{for(let j=0;j<n;j++){x+=DIRS[d][0];y+=DIRS[d][1];cellEls[y*N+x].classList.add('path')}})})}});
+    return}
+  /* where: X'in sağında ne var */
+  let base,d,nb;
+  for(let tries=0;tries<300;tries++){base=pick([...Array(N*N).keys()].filter(i=>cells[i]));d=pick(Object.keys(DIRS));const [x,y]=xy(base);const nx=x+DIRS[d][0],ny=y+DIRS[d][1];if(nx<0||ny<0||nx>=N||ny>=N)continue;nb=ny*N+nx;if(cells[nb])break;nb=null}
+  if(nb==null){const [x,y]=xy(base);nb=x<N-1?base+1:base-1;d=x<N-1?'sağ':'sol';cells[nb]=cells[nb]||pick(PLACES.filter(p=>!pl.includes(p)));cellEls[nb].innerHTML=`${cells[nb][0]}<small>${cells[nb][1]}</small>`}
+  const B=cells[base],A=cells[nb],ph=d==='sağ'?'sağında':d==='sol'?'solunda':d==='yukarı'?'üstünde':'altında';
+  api.set(`Haritada <b>${B[1]}</b> ${B[0]} binasının hemen <b>${ph}</b> hangi yer var? Ona dokun.`);
+  cellEls[base].classList.add('path');
+  cellEls.forEach((c,i)=>c.onclick=()=>{if(api.done)return;if(i===nb){api.right(1200,`Evet! ${B[1]} binasının ${ph} ${A[1]} var.`)}else{sfx.bad();api.wrong(`${B[1]} binasından bir kare ${d==='yukarı'?'yukarı':d==='aşağı'?'aşağı':d+'a'} git ${DIRS[d][2]}.`,()=>cellEls[nb].classList.add('path'))}});
+};
+
+/* 10. Anket */
+const POLL=[['Hangi meyveyi seversin?',[['🍎','elma'],['🍌','muz'],['🍓','çilek'],['🍊','portakal']]],['Hangi hayvanı seversin?',[['🐶','köpek'],['🐱','kedi'],['🐰','tavşan'],['🐦','kuş']]],['Hangi mevsimi seversin?',[['🌸','ilkbahar'],['☀️','yaz'],['🍂','sonbahar'],['❄️','kış']]],['Hangi oyunu seversin?',[['⚽','futbol'],['🧩','yapboz'],['🪁','uçurtma'],['🎨','resim']]]];
+const tallyHTML=n=>{let h='';for(let i=0;i<Math.floor(n/5);i++)h+='<s>||||</s> ';return h+'|'.repeat(n%5)};
+MISSION.anket=(stage,api,t,k)=>{
+  const [q,opts]=pick(POLL),cats=opts.slice(0,k<1?3:4),card=el('div','card');stage.append(card);
+  if(t==='tally'){
+    const n=k<1?ri(7,10):ri(10,14);const votes=Array.from({length:n},()=>pick(cats));const cnt=cats.map(()=>0);let vi=0;
+    api.set(`Anket: "${q}" Sıradaki oyu tabloda doğru satıra dokunarak çetele ile işaretle.`);
+    const vEl=el('div','votes');votes.forEach(v=>vEl.append(el('span',null,v[0])));
+    const tab=el('table','ttab');const rows=cats.map((c,j)=>{const tr=el('tr','tapr',`<td>${c[0]}</td><td><span class="tally"></span></td>`);tr.onclick=()=>mark(j);tab.append(tr);return tr});
+    card.append(vEl,tab);
+    const hl=()=>[...vEl.children].forEach((s,i)=>s.className=i<vi?'done':i===vi?'cur':'');hl();
+    function mark(j){if(api.done||vi>=votes.length)return;
+      if(cats[j]!==votes[vi]){api.miss(`Bu oy ${votes[vi][1]} için. ${votes[vi][0]} satırına dokun.`);return}
+      cnt[j]++;vi++;sfx.pop();rows[j].querySelector('.tally').innerHTML=tallyHTML(cnt[j]);hl();
+      if(vi===votes.length)later(()=>{
+        const mx=Math.max(...cnt),best=cats.filter((_,i)=>cnt[i]===mx);
+        if(best.length>1){const j2=rnd(cats.length);say(`Çetele bitti! ${cats[j2][1]} kaç oy aldı?`);api.set(`Çetele bitti! <b>${cats[j2][0]} ${cats[j2][1]}</b> kaç oy aldı?`);ask(stage,api,numOpts(cnt[j2],[cnt[j2]+1,cnt[j2]-1,cnt[j2]+5]),cnt[j2],{hint:'Çizgileri say. Çapraz çizilmiş grup 5 demek.'})}
+        else{say(`Çetele bitti! En çok hangisi seçildi?`);api.set('Çetele bitti! En çok hangisi seçildi?');ask(stage,api,cats.map(c=>c[1]),best[0][1],{fmt:x=>cats.find(c=>c[1]===x)[0],hint:'En çok çizgisi olan satırı bul.'})}
+      },500)}
+    return}
+  const cnt=cats.map(()=>ri(1,k<1?6:9));while(new Set(cnt).size<cnt.length)cnt[rnd(cnt.length)]=ri(1,9);
+  card.append(el('p','tip',`📊 "${q}" (Her resim 1 kişi)`));
+  const g=el('div','graph');cats.forEach((c,i)=>g.append(el('div',null,`<b>${c[0]}</b><span>${c[0].repeat(cnt[i])}</span>`)));card.append(g);
+  const kind=pick(k<1?['most','count']:['most','least','diff','count','total']);
+  const mx=Math.max(...cnt),mn=Math.min(...cnt);
+  if(kind==='most'||kind==='least'){const v=kind==='most'?mx:mn,ans=cats[cnt.indexOf(v)][1];api.set(`Grafiğe bak. <b>En ${kind==='most'?'çok':'az'}</b> hangisi seçilmiş?`);ask(stage,api,cats.map(c=>c[1]),ans,{fmt:x=>cats.find(c=>c[1]===x)[0],hint:`En ${kind==='most'?'uzun':'kısa'} sırayı bul.`});return}
+  if(kind==='count'){const j=rnd(cats.length);api.set(`Kaç kişi <b>${cats[j][1]}</b> ${cats[j][0]} seçmiş?`);ask(stage,api,numOpts(cnt[j],[cnt[j]+1,cnt[j]-1,cnt[j]+2]),cnt[j],{hint:`${cats[j][0]} sırasındaki resimleri tek tek say.`});return}
+  if(kind==='total'){const ans=cnt.reduce((a,b)=>a+b,0);api.set('Ankete toplam kaç kişi katılmış?');ask(stage,api,numOpts(ans,[ans+1,ans-1,ans+2,ans-2]),ans,{hint:`Her sıradakileri topla: ${cnt.join(' + ')}.`});return}
+  const a=cnt.indexOf(mx),b=cnt.indexOf(mn),ans=mx-mn;api.set(`En çok seçilen ${cats[a][0]} ile en az seçilen ${cats[b][0]} arasında <b>kaç oy fark</b> var?`);
+  ask(stage,api,numOpts(ans,[ans+1,ans-1,mx,mn].filter(x=>x>0)),ans,{hint:`${mx} − ${mn} = ? Farkı bulmak için çıkarırız.`});
+};
+
+/* ================= konfeti ================= */
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('#fx'),ctx=cv.getContext('2d'),d=devicePixelRatio||1,W=cv.width=innerWidth*d,H=cv.height=innerHeight*d;
+  const cs=['#FF6B57','#FFC23C','#22A866','#3399E6','#8A5CD6'];
+  const ps=[...Array(120)].map(()=>({x:W/2,y:H*.4,vx:(Math.random()-.5)*W*.035,vy:-Math.random()*H*.028-H*.006,s:(5+Math.random()*7)*d,c:cs[rnd(5)],r:Math.random()*6}));
+  let t=0;(function f(){ctx.clearRect(0,0,W,H);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=H*.0009;p.r+=.2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()});
+    if(++t<110)requestAnimationFrame(f);else ctx.clearRect(0,0,W,H)})();
+}
+
+$('#playBtn').onclick=()=>{sfx.tap();$('#splash').hidden=true;showMap();say(unlocked()===0?'Merhaba! Ben Bilge Baykuş. Hadi Pastane ile başlayalım!':'Tekrar hoş geldin! Hangi dükkâna gidelim?')};
+syncHud();
+window.__kas={CH,S,MISSION,get cur(){return cur},startCh,showMap,runRound,unlocked};
+})();
+</script>
+</body>
+</html>

@@ -1206,6 +1206,7 @@ const A=o=>ACTS.push(Object.assign({kind:'quiz',max:5},o));
 /* ---------------- MATEMATİK ---------------- */
 const SHP=[['ucgen','Üçgen',3,3],['kare','Kare',4,4],['daire','Daire',0,0],['dikdortgen','Dikdörtgen',4,4]];
 const SHCOL=['#3399E6','#FF6B57','#22A866','#FFC23C','#8A5CD6'];
+ACTS.push({id:'kasaba',s:'mat',kind:'game',name:'Sayı Kasabası',icon:'🦉',desc:'Matematik macerası: 10 dükkânda oyunla öğren',href:'matematik/',max:10,isNew:true});
 A({id:'m_shape',s:'mat',name:'Şekiller ve Cisimler',icon:'🔺',desc:'Üçgen, kare, daire; küp, küre, silindir',max:4,months:[8,9],
   gen(L){
     const T=['which','count','sides'];if(L>=2)T.push('solid','solid');if(L>=3)T.push('countmix','sides2');if(L>=4)T.push('solid','count');
