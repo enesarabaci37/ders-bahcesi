@@ -1565,6 +1565,7 @@ A({id:'t_plural',s:'tur',name:'Tekil ve Çoğul',icon:'🐱',desc:'-lar mı, -le
 
 /* ---------------- HAYAT BİLGİSİ ---------------- */
 const SG=k=>`<div class="signs">${signSVG(k)}</div>`;
+ACTS.push({id:'kesif',s:'hay',kind:'game',name:'Keşif Yolculuğu',icon:'🐝',desc:'Hayat Bilgisi macerası: 10 durakta keşfet',href:'hayat/',max:10,isNew:true});
 A({id:'h_traffic',s:'hay',name:'Trafik ve İşaretler',icon:'🚦',desc:'Trafik ışıkları ve işaret levhaları',max:3,
   round(L){return bankRound([
     {q:'Bu levha ne anlama gelir?',v:SG('dur'),a:'Araçlar durmalı',w:['Hızlı git','Park yeri'],h:'Kırmızı sekizgen ve DUR yazısı.'},
